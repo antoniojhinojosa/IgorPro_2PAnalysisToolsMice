@@ -21,10 +21,11 @@ variable nROI = dimsize(QA,1)
 String wavename = NameofWave(Loco)
 variable NumTimexTrial = 4
 variable PrestimX =0.1
+variable LocoPermissivity = 0.1 		//In % of stimulus length
 
 //OptoNoOpto Definition
 Variable Opto
-Variable SwitchOpto = 1				//Allows to switch the order when Opto preceeds no opto with abs(Opto-SwitchOpto)
+Variable SwitchOpto = 0					//Allows to switch the order when Opto preceeds no opto with abs(Opto-SwitchOpto)
 
 
 //Binarize Loco trace
@@ -59,8 +60,8 @@ for (i=0; i<nStim; i+=NumTimexTrial)
 	
 	//Sort QA Loco and No Loco
 	variable TrialLength = dimsize(trialLocobin,0)
-	variable LocoThr = Triallength-TrialLength/10
-	variable NoLocoThr = TrialLength/10
+	variable LocoThr = Triallength-TrialLength*LocoPermissivity
+	variable NoLocoThr = TrialLength*LocoPermissivity
 	variable start_trial = timex[i]-PrestimX		
 	variable stop_trial = timex[i+3]+PrestimX
 	
@@ -105,7 +106,12 @@ end
 function binarizeLoco(loco)
 
 wave loco
-variable locothreshold=7
+variable locothreshold=5
+
+//Correct high baseline that happens sometimes
+wavestats loco
+loco += -V_min
+
 // Make Boxes
 	//variable Box
 	variable Delta=DimDelta(loco, 0)
