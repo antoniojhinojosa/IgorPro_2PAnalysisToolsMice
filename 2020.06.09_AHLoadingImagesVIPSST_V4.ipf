@@ -8,9 +8,11 @@
 //3. Amplitudes and adaptive index are calculated and placed in ROIData.
 //Output: 	Trial averages (QA and timewave, Loco and No Loco), timex and timewave (Loco and No Loco)
 			//ROIData (Loco and No Loco)
-//Processing LocoAbs for spherical treadmilldata and Batch processing.
 
 Function AnalysisVIPFlip()
+	//Load experiments preprocessed with Suite2P
+	LoadingSuite2P()
+	
 	variable i, j
 	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
 	wave/t WaveFOV = ListToTextWave(ListofFOV, ";")
@@ -25,21 +27,19 @@ Function AnalysisVIPFlip()
 		LocoStr= "Loco_ori" + num2str(i)
 		wave timewave_ori
 		wave timex_ori
-		SortLocoTrials($DFF0Str2,$LocoStr,timex_ori, timewave_ori)
+		SortLocoTrialsTreadmill($DFF0Str2,$LocoStr,timex_ori, timewave_ori)
 		String QALoco = "QA_Nor_Loco" + num2str(i)
 		String QANoLoco = "QA_Nor_NoLoco" + num2str(i)
 		String TimewaveLoco = "Timewave_Loco" + num2str(i)
 		String TimewaveNoLoco = "Timewave_NoLoco" + num2str(i)
 		String timexLoco = "Timex_Loco" + num2str(i)
 		String timexNoLoco = "Timex_NoLoco" + num2str(i)
-		String LocoAbsString = "Locoabs_ori" + num2str(i)
 		Rename QA_Loco, $QALoco
 		Rename QA_NoLoco, $QANoLoco
 		Rename Timewave_loco, $TimewaveLoco
 		Rename Timewave_NoLoco, $TimewaveNoLoco
 		Rename timex_Loco, $timexLoco
 		Rename timex_NoLoco, $timexNoLoco
-		Rename loco_abs, $LocoAbsString
 	
 	//Calculate Avg_time
 		variable prepostStim = 10
