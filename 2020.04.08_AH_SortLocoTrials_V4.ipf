@@ -4,19 +4,16 @@
 //This function creates two separated waves containing the trials with Loco and with No Loco.
 //Just to be used with Cylindrical treadmill data.
 //A trial is considered every 4 timex: NumTimexTrial=4.
-//Opto preceeds No Opto.
+//No Opto preceeds Opto.
 //Avg Speed is calculated during Stimulus presentation.
 //Loco trial: Avg speed >20 Opto of Loco, No Loco trial: < 7 avg speed(Both In Opto AND No Opto).
 //Periods with mixed Loco and No Loco are replaced by NaNs.
+//Stopping 1 s is allowed.
 //Output: QA, timewave and timex of Loco and No Loco periods separated.
 
 
-function SortLocoTrialsTreadmill(QA, Loco, timex, timewave)
+function SortLocoTrialsTreadmill(wave QA,wave Loco,wave timex,wave timewave)
 
-wave QA
-wave Loco
-wave timex
-wave timewave
 variable i
 variable delta=DimDelta(Loco, 0)
 variable nStim = dimsize(timex,0)
@@ -25,6 +22,15 @@ String wavename = NameofWave(Loco)
 variable NumTimexTrial = 4
 variable PrestimX =0.1
 
+//OptoNoOpto Definition
+Variable Opto
+Variable SwitchOpto = 1				//Allows to switch the order when Opto preceeds no opto with abs(Opto-SwitchOpto)
+
+
+//Binarize Loco trace
+binarizeLoco(loco)
+wave loco_bin
+
 duplicate/o QA QA_loco
 duplicate/o QA QA_noloco
 duplicate/o timewave timewave_loco
@@ -32,48 +38,94 @@ duplicate/o timewave timewave_noloco
 
 //Loop through all trials to classify them as Loco or No Loco
 for (i=0; i<nStim; i+=NumTimexTrial)
-	Variable OptoOnset = i
-	Variable NoOptoOnset = i+2
-	
-	//Opto average Speed
-	variable startOpto = x2pnt(Loco, timex[OptoOnset])	
-	variable stopOpto = x2pnt(Loco, timex[OptoOnset+1]) 
-	duplicate/o/R=[startOpto, stopOpto] Loco tempLocoOpto
-	wavestats/q tempLocoOpto
-	variable avgLocoOpto = V_avg
-	
-	//No Opto average Speed
-	variable startNoOpto = x2pnt(Loco, timex[NoOptoOnset])
-	variable stopNoOpto = x2pnt(Loco, timex[NoOptoOnset+1])
-	duplicate/o/R=[startNoOpto, stopNoOpto] Loco tempLocoNoOpto
-	wavestats/q tempLocoNoOpto
-	variable avgLocoNoOpto = V_avg
+
+//Calculate sum of Speed bins in Opto and No Opto
+	for(Opto=0; Opto<2; Opto+=1)
+		
+		Variable Onset = i+2*abs(Opto-SwitchOpto)
+		
+		variable start = x2pnt(loco_bin, timex[Onset])	
+		variable stop = x2pnt(loco_bin, timex[Onset+1]) 
+		duplicate/o/R=[start, stop] loco_bin trialLocobin
+		wavestats/q trialLocobin
+		
+		if(Opto == 0)
+			variable sumLocoNoOpto = V_sum
+		elseif(Opto == 1)
+			variable sumLocoOpto = V_sum
+		endif
+
+	endfor
 	
 	//Sort QA Loco and No Loco
-	variable LocoThr = 20
-	variable NoLocoThr = 7
+	variable TrialLength = dimsize(trialLocobin,0)
+	variable LocoThr = Triallength-TrialLength/10
+	variable NoLocoThr = TrialLength/10
 	variable start_trial = timex[i]-PrestimX		
 	variable stop_trial = timex[i+3]+PrestimX
 	
-	//Loco
-	if (avgLocoOpto<LocoThr || avgLocoNoOpto<LocoThr)
+	//Loco: Remove No Loco and mixed
+	Variable LocoOutTrials
+	if (sumLocoOpto<LocoThr || sumLocoNoOpto<LocoThr)
 		QA_Loco[x2pnt(QA_Loco, start_trial),x2pnt(QA_Loco, stop_trial)][] = NaN
 		timewave_Loco[x2pnt(timewave_Loco, start_trial), x2pnt(timewave_Loco, stop_trial)] = NaN
+		LocoOutTrials += 1
 	endif 
 	
-	//No Loco
-	if (avgLocoOpto>NoLocoThr || avgLocoNoOpto>NoLocoThr)
+	//No Loco: Remove Loco and Mixed
+	Variable NoLocoOutTrials
+	if (sumLocoOpto>NoLocoThr || sumLocoNoOpto>NoLocoThr)
 		QA_noLoco[x2pnt(QA_noLoco, start_trial),x2pnt(QA_noLoco, stop_trial)][] = NaN
 		timewave_noLoco[x2pnt(timewave_noLoco, start_trial), x2pnt(timewave_noLoco, stop_trial)] = NaN
+		NoLocoOutTrials += 1
 	endif
 
 endfor
+
 //Caculate loco noloco timex
-times(timewave_loco)
-Rename timex0, timex_Loco
-times(timewave_Noloco)
-Rename timex0, timex_NoLoco
+if(LocoOutTrials < nStim/NumTimexTrial)
+	times(timewave_loco)
+	Rename timex0, timex_Loco
+else
+	make/o/N=0 timex_Loco
+endif
 
-killwaves tempLocoNoOpto, tempLocoOpto
+if(NoLocoOutTrials < nStim/NumTimexTrial)
+	times(timewave_Noloco)
+	Rename timex0, timex_NoLoco
+else
+	make/o/n=0 timex_NoLoco
+endif
 
+killwaves trialLocobin, loco_bin
+
+end
+
+
+function binarizeLoco(loco)
+
+wave loco
+variable locothreshold=7
+// Make Boxes
+	//variable Box
+	variable Delta=DimDelta(loco, 0)
+	variable BoxSize=1
+	variable locolength=dimsize(loco,0)
+	variable nBox=(locolength*delta)/Boxsize
+	
+// Classify every point as loco or no loco
+	variable i
+	duplicate/o loco loco_bin
+	loco_bin=0
+	
+	for (i=0; i<(nBox-1); i+=1)
+		wavestats/Q/r=(i*BoxSize, (i+1)*BoxSize) loco
+		variable locoboxAvg= V_avg
+		
+		if(locoBoxAvg > locothreshold)
+			loco_bin[x2pnt(loco_bin,i*BoxSize),x2pnt(loco_bin,(i+1)*BoxSize)]=1
+		elseif(locoBoxAvg < locothreshold)
+			loco_bin[x2pnt(loco_bin,i*BoxSize),x2pnt(loco_bin,(i+1)*BoxSize)]=0
+		endif
+	endfor
 end
