@@ -2,52 +2,52 @@
 #pragma rtGlobals=3		// Use modern global access method and strict wave access.
 
 Function AnalysisVIPFlip()
-	variable i, NumFields=6
-	variable startingField=6
+	variable i, NumFields=12
+	variable startingField=9
 	string filename, pathstr, pathstr2, RegPlaneStr, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr, RegPlaneStr2, RegPlaneStr3
 
 	
 	for (i=startingField;i<=NumFields;i+=1)
 	
-//	//Load registered planes
-//		pathstr2 = "C:Data:VIP SST Project:Teodora:2020_02_18"
-//		pathstr= pathstr2 + ":" + num2str(i)
-//	
-//		if (i < 10)
-//			filename = "ori_0000"
-//		elseif ( i >= 10)
-//			filename = "ori_000"
-//		endif
-//		
-//		RegPlaneStr= filename + num2str(i) + "_Ch1_nr.tif"
-//		AutoLoadScanImage(pathstr, RegPlaneStr)
-//		Killdatafolder Tag0
+	//Load registered planes
+		pathstr2 = "C:Data:VIPSST_Project:Ulfrido:2020_03_20"
+		pathstr= pathstr2 + ":" + num2str(i)
+	
+		if (i < 10)
+			filename = "ori_0000"
+		elseif ( i >= 10)
+			filename = "ori_000"
+		endif
+		
+		RegPlaneStr= filename + num2str(i) + "_Ch1_nr.tif"
+		AutoLoadScanImage(pathstr, RegPlaneStr)
+		Killdatafolder Tag0
 		
 	//Load ROIs
-//		pathROIMask = pathstr + ":Suite2P_out.mat"
-//		MLLoadWave/Q/O/M=2/Y=4/E/V/S pathROIMask
-//		string ROIMask= "ROIMask_ori" + num2str(i)
-//		Rename ROIWave, $ROIMask
+		pathROIMask = pathstr + ":Suite2P_out.mat"
+		MLLoadWave/Q/O/M=2/Y=4/E/V/S pathROIMask
+		string ROIMask= "ROIMask_ori" + num2str(i)
+		Rename ROIWave, $ROIMask
 		
 	//Calculate DFF0
-//		RegPlaneStr= filename + num2str(i) + "_Ch1_nr"
-//		DFF0($ROIMask, $RegPlaneStr)
+		RegPlaneStr= filename + num2str(i) + "_Ch1_nr"
+		DFF0($ROIMask, $RegPlaneStr)
 		DFF0Str2= "QA_Nor_ori" + num2str(i)
 		DFF0Str1= filename + num2str(i) + "_Ch1_nr_DFF0"
 		Rename $DFF0Str1, $DFF0Str2
 	
 	//Load raw images and calculate loco trace
-//		LocoChStr = filename + num2str(i) + "_Ch3.tif"
-//		AutoLoadScanImage(pathstr2, LocoChStr)
+		LocoChStr = filename + num2str(i) + "_Ch3.tif"
+		AutoLoadScanImage(pathstr2, LocoChStr)
 		LocoChStr = filename + num2str(i) + "_Ch3"
-//		average($LocoChStr)
+		average($LocoChStr)
 		LocoStr= "Loco_ori" + num2str(i)
 		Rename Ch3Loco_AvUni, $LocoStr
 	
 	//SetScale
-//		variable delta = 0.1647446457990115
-//		SetScale/P x 0, delta,"", $LocoStr
-//		SetScale/P x 0, delta,"", $DFF0Str2
+		variable delta = 0.1647446457990115
+		SetScale/P x 0, delta,"", $LocoStr
+		SetScale/P x 0, delta,"", $DFF0Str2
 		
 	//SortTrials by Locomotion
 		String timewaveOri ="timewave_ori"
