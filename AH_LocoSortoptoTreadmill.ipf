@@ -1,157 +1,106 @@
 ﻿#pragma TextEncoding = "UTF-8"
 #pragma rtGlobals=3		// Use modern global access method and strict wave access.
 
-// This function binarize the locmotio trace. It calculates the sdev of the traces on arolling box of 2.5 sec
-// Threshold for locomotion is the average signal
-// If the sdev is below thr in a box this means no loco
-// if the sdev is above thr in a box  there is loco
-//it outputs a wave called loco_bin were 0 means no loco and 1 means loco
-// this wave is then used in the next function to make QA with/without loco
 
-function binarizeLocoTreadmill(loco)
 
-wave loco
-wave locosmth
-//Smooth trace
-	duplicate/o loco locosmth
-	smooth 5, locosmth
 
-//Make Boxes
-	//variable Box
-	variable Delta=DimDelta(loco, 0)
-	variable BoxSize=3.5
-	variable locolength=dimsize(loco,0)
-	variable nBox=(locolength*delta)/Boxsize
-	//make/o/n=(nBox) avgBox
+function SortLocoTrials(QA, Loco, timex, timewave)
+
+wave QA
+wave Loco
+wave timex
+wave timewave
+variable i
+variable delta=DimDelta(Loco, 0)
+variable nStim = dimsize(timex,0)
+variable nROI = dimsize(QA,1)
+String wavename = NameofWave(Loco) 
+
+make/o/n=(0,nROI) QA_loco
+setscale/P x,0,delta,QA_loco
+make/o/n=(0,nROI) QA_noloco
+setscale/P x,0,delta,QA_noloco
+make/o/n=(0) timewave_loco
+setscale/P x,0,delta,timewave_loco
+make/o/n=(0) timewave_noloco
+setscale/P x,0,delta,timewave_noloco
+//make/o/n=(nStim/2) SpeedWave
+
+for (i=0; i<nStim; i+=4)
+	Variable OptoOnset = i
+	Variable NoOptoOnset = i+2
 	
-//Classify every point as loco or no loco
-	variable i
-	duplicate/o loco loco_bin
-	loco_bin=0
+	//Opto average Speed
+	variable startOpto = x2pnt(Loco, timex[OptoOnset])	
+	variable stopOpto = x2pnt(Loco, timex[OptoOnset+1]) 
+	duplicate/o/R=[startOpto, stopOpto] Loco tempLocoOpto
+	setscale/P x,0,delta, tempLocoOpto
+	wavestats/q tempLocoOpto
+	variable avgLocoOpto = V_avg
 	
-	for (i=0; i<(nBox-1); i+=1)
-		wavestats/Q/r=(i*BoxSize, (i+1)*BoxSize) loco
-		variable locopoint= V_avg
-		variable locoThreshold=5
-		
-		if(locopoint > locoThreshold)
-			loco_bin[x2pnt(loco_bin,i*BoxSize),x2pnt(loco_bin,(i+1)*BoxSize)]=1
-		elseif(locopoint < locoThreshold)
-			loco_bin[x2pnt(loco_bin,i*BoxSize),x2pnt(loco_bin,(i+1)*BoxSize)]=0
+	//No Opto average Speed
+	variable startNoOpto = x2pnt(Loco, timex[NoOptoOnset])
+	variable stopNoOpto = x2pnt(Loco, timex[NoOptoOnset+1])
+	duplicate/o/R=[startNoOpto, stopNoOpto] Loco tempLocoNoOpto
+	setscale/P x,0,delta, tempLocoNoOpto
+	wavestats/q tempLocoNoOpto
+	variable avgLocoNoOpto = V_avg
+	
+//	SpeedWave[(2*i/4)]=avgLocoOpto
+//	SpeedWave[(2*i/4)+1]=avgLocoNoOpto
+	
+	//Sort QA Loco and No Loco
+	variable LocoThr = 20
+	variable NoLocoThr = 7
+	variable ISI = x2pnt(Loco, timex[i+2])-x2pnt(Loco, timex[i+1])
+	
+//Correction prestim of different size than ISI. Error when first trial is not loco.
+	variable start = x2pnt(Loco, timex[i]) - ISI/2
+		if (i==0)
+			start=0
 		endif
-	endfor
+		
+	variable stop = x2pnt(Loco, timex[i+3]) + ISI/2
 	
-killwaves locosmth
+	//Loco
+	if (avgLocoOpto>=LocoThr && avgLocoNoOpto>=LocoThr)
+		duplicate/o/R=[start, stop] QA tempQATrial
+		duplicate/o/R=[start, stop] timewave temptimeTrial
+		concatenate/np=0 {tempQATrial}, QA_loco
+		waveclear tempQATrial
+		concatenate/np=0 {temptimeTrial}, timewave_loco
+		waveclear temptimeTrial
+	endif 
+	//No Loco
+	if (avgLocoOpto<=NoLocoThr && avgLocoNoOpto<=NoLocoThr)
+		duplicate/o/R=[start, stop] QA tempQATrial
+		duplicate/o/R=[start, stop] timewave temptimeTrial
+		
+		concatenate/np=0 {tempQATrial}, QA_Noloco
+		//waveclear tempQATrial
+		concatenate/np=0 {temptimeTrial}, timewave_Noloco
+		//waveclear temptimeTrial
+	endif
+
+endfor
+//Caculate loco noloco timex
+Rename timex_ori, timex_oriori
+times(timewave_loco)
+Rename timex_ori, timex_Loco
+times(timewave_Noloco)
+Rename timex_ori, timex_NoLoco
+Rename timex_oriori, timex_ori
+
+//Killing waves
+variable QALocoDim2 = dimsize(QA_Loco,0)
+variable QANoLocoDim = dimsize(QA_NOLoco, 0)
+if (QALocoDim2 == 0)
+	killwaves QA_loco, timewave_loco
+endif
+if (QANoLocoDim == 0)
+	killwaves QA_Noloco, timewave_Noloco
+endif
+
+killwaves tempLocoNoOpto, tempLocoOpto, tempQAtrial, temptimeTrial
+
 end
-
-
-function sortLocoNoloco_QA(QA,loco,timewave,timex)
-////////////////////
-// This function splits a population into two population wave:
-// one contains all the trials with locomotion (QA_loco)
-// one contains the trials without locomotion (QA_noLoco)
-// trials with a mixture of loco/noloco are rejected
-// a trial contains a stimulus with opto followed by a stimulus without opto
-
-	wave QA, loco, timewave, timex
-	binarizeLocoTreadmill(loco)
-	wave loco_bin
-	variable delta=DimDelta(QA, 0) 
-	
-	variable thisROI, thisStim, nStim = dimsize(timex,0), nROI = dimsize(QA,1)
-	String wavename = NameofWave(QA)
-	make/o/n=(0,nROI) QA_loco
-	make/o/n=(0,nROI) QA_noloco
-	make/o/n=(0) timewave_loco
-	make/o/n=(0) timewave_noloco
-	
-	setscale/P x,0,delta,QA_loco
-	setscale/P x,0,delta,QA_noloco
-	
-	setscale/P x,0,delta,timewave_loco
-	setscale/P x,0,delta,timewave_noloco
-	
-	for (thisStim=0; thisStim<nStim; thisStim+=4)
-		
-		////opto		 
-		variable start_opto = timex[thisStim]
-		variable stop_opto = timex[thisStim+1]
-				
-		duplicate/o/R=[x2pnt(QA,start_opto),x2pnt(QA,stop_opto)][] QA trial_temp_opto
-		setscale/P x,0,delta, trial_temp_opto
-				
-		duplicate/o/R=[x2pnt(timewave,start_opto),x2pnt(timewave,stop_opto)] timewave trial_time_opto
-		setscale/P x,0,delta, trial_time_opto
-				
-		duplicate/o/R=[x2pnt(loco_bin,start_opto),x2pnt(loco_bin,stop_opto)] loco_bin trial_loco_bin_opto
-		setscale/P x,0,delta, trial_loco_bin_opto
-		
-		wavestats/q trial_loco_bin_opto
-		variable amountLoco_opto = V_sum
-		//print 	amountLoco_opto
-		
-		////noOpto
-		variable start_noopto = timex[thisStim+2]		
-		variable stop_noopto = timex[thisStim+3]
-				
-		duplicate/o/R=[x2pnt(QA,start_noopto),x2pnt(QA,stop_noopto)][] QA trial_temp_noopto
-		setscale/P x,0,delta, trial_temp_noopto
-				
-		duplicate/o/R=[x2pnt(timewave,start_noopto),x2pnt(timewave,stop_noopto)] timewave trial_time_noopto
-		setscale/P x,0,delta, trial_time_noopto
-				
-		duplicate/o/R=[x2pnt(loco_bin,start_noopto),x2pnt(loco_bin,stop_noopto)] loco_bin trial_loco_bin_noopto
-		setscale/P x,0,delta, trial_loco_bin_noopto
-		
-		wavestats/q trial_loco_bin_noopto
-		variable amountLoco_noopto = V_sum
-		//print 	amountLoco_noopto
-		variable totalLoco = (amountLoco_noopto+amountLoco_opto)
-		
-		//////create QA_loco that only contains trial with full loco
-		if (totalLoco >= 100)
-			variable start_trial = timex[thisStim]-10		
-			variable stop_trial = timex[thisStim+3]+10
-				
-		duplicate/o/R=[x2pnt(QA,start_trial),x2pnt(QA,stop_trial)][] QA trial_temp
-		setscale/P x,0,delta, trial_temp
-		duplicate/o/R=[x2pnt(timewave,start_trial),x2pnt(timewave,stop_trial)] timewave trial_time_loco
-		setscale/P x,0,delta, trial_time_loco
-		
-		concatenate/np=0 {trial_temp}, QA_loco
-		waveclear trial_temp
-		
-		concatenate/np=0 {trial_time_loco}, Timewave_loco
-		waveclear trial_time_loco
-		
-		endif
-	
-		//////create QA_noloco that only contains trial without loco
-		if (totalLoco <= 2)
-			 start_trial = timex[thisStim]-10
-			 stop_trial = timex[thisStim+3]+10
-				
-		duplicate/o/R=[x2pnt(QA,start_trial),x2pnt(QA,stop_trial)][] QA trial_temp
-		setscale/P x,0,delta, trial_temp
-		duplicate/o/R=[x2pnt(timewave,start_trial),x2pnt(timewave,stop_trial)] timewave trial_time_noloco
-		setscale/P x,0,delta, trial_time_noloco
-		
-		concatenate/np=0 {trial_temp}, QA_noloco
-		waveclear trial_temp
-		
-		concatenate/np=0 {trial_time_noloco}, Timewave_noLoco
-		waveclear trial_time_noloco
-		
-		endif
-		
-		
-	endfor
-string nameLoco = wavename + "_Loco"
-duplicate/o QA_loco $nameLoco
-string namenoLoco = wavename + "_noLoco"
-duplicate/o QA_noloco $namenoLoco
-
-killwaves trial_temp, trial_time_loco
-killwaves trial_loco_bin_noopto, trial_loco_bin_opto, trial_temp_noopto, trial_temp_opto, trial_time_loco, trial_time_noopto, trial_time_opto, trial_temp, trial_time_loco
-
-END
