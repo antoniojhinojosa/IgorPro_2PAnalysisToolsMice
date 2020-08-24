@@ -8,7 +8,7 @@
 //Avg Speed is calculated during Stimulus presentation.
 //Loco trial: Avg speed >20 Opto of Loco, No Loco trial: < 7 avg speed(Both In Opto AND No Opto).
 //Periods with mixed Loco and No Loco are replaced by NaNs.
-//Stopping 1 s is allowed.
+//Stopping 2 s is allowed.
 //Output: QA, timewave and timex of Loco and No Loco periods separated.
 
 
@@ -21,7 +21,7 @@ variable nROI = dimsize(QA,1)
 String wavename = NameofWave(Loco)
 variable NumTimexTrial = 4
 variable PrestimX =0.1
-variable LocoPermissivity = 0.1 		//In % of stimulus length
+variable LocoPermissivity = 0.2 	//In % of stimulus length
 
 //OptoNoOpto Definition
 Variable Opto
@@ -83,7 +83,7 @@ for (i=0; i<nStim; i+=NumTimexTrial)
 
 endfor
 
-//Caculate loco noloco timex
+//Calculate loco noloco timex
 if(LocoOutTrials < nStim/NumTimexTrial)
 	times(timewave_loco)
 	Rename timex0, timex_Loco
@@ -108,7 +108,7 @@ function binarizeLoco(loco)
 wave loco
 variable locothreshold=5
 
-//Correct high baseline that happens sometimes
+//Corrects high baseline that happens sometimes
 wavestats loco
 loco += -V_min
 
