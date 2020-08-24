@@ -4,9 +4,9 @@
 //Filters for responsive cells during No Opto stimulus. No Opto preceeds Opto.
 //Averages QAs across trials.
 //Stimulus period is exactly the defined by timewave.
-//Rest period is the ISI removing the first 4 seconds after No Opto presentation (start of trial).
-//Rest period defined after the No Opto Stimulus (2 in the trial).
-//Filters the traces with Avg during Stimulus > Avg Rest + 3*SD Rest.
+//baseline period is the ISI removing the first 4 seconds after No Opto presentation (start of trial).
+//baseline period defined after the No Opto Stimulus (2 in the trial).
+//Filters the traces with Avg during Stimulus > Avg baseline + 3*SD baseline.
 
 
 function FilterResponsiveROIQASD(QA, timex, avg_time, prepostStim)
@@ -61,14 +61,14 @@ for (j=0; j<nROI; j+=1)
 //Measure STDev in No Opto bit
 	times(avg_time)
 	wave timex0
-	variable startRest = x2pnt(AVG_QA, timex0[NoOptoIni]-(PrepostStim-4))
-	variable stopRest = x2pnt(AVG_QA, timex0[NoOptoIni])
+	variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(PrepostStim-4))
+	variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
 	variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
 	variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1]+Delay)
 	
-	wavestats/Q/r=[startRest, stopRest] AVG_QA
-	variable RestStDev= V_sdev
-	variable RestAvg = V_avg
+	wavestats/Q/r=[startbase, stopbase] AVG_QA
+	variable baseStDev= V_sdev
+	variable baseAvg = V_avg
 	wavestats/Q/r=[startStim, stopStim] AVG_QA
 	variable StimStDev= V_sdev
 	variable StimAvg = V_Avg
@@ -82,7 +82,7 @@ for (j=0; j<nROI; j+=1)
 	AVGTrial_QA = AVGTrial_QA2
 	
 	//Eliminate no responsive cells. Delete to Remove filter temporarily
-	if (StimAvg <= RestStDev*StDevFactor+RestAvg && FilterOn == 1)
+	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
 		AVGTrial_QA[][j+1]= nan
 		QA_Nor_oriFil[][j]= nan
 		nullROI+=1
@@ -118,6 +118,7 @@ function CalculateAmplitudeANDAI (AVG_QALoco, AVG_QANoLoco, avg_time)
 	
 	//Trial variables
 	variable Delay = 0.5, AmpWindow = 2
+	variable PrePostStimulus = 10
 	variable NumTimexTrial = 4, OptoTimexIni = 2, NoOptoTimexIni = 0
 	
 	//Loops Loco/NoLoco Opto/NoOpto
@@ -133,7 +134,7 @@ for (i=0; i<ConditionListLength; i+=1)
 	duplicate/o $AVG_QAString, AVG_QA
 	setscale/P x,0,delta, AVG_QA
 	variable nROI = dimsize(AVG_QA,1)
-	make/o/d/n=(nROI,10) ROIData
+	make/o/d/n=(nROI,11) ROIData
 	variable nullROIAI=0
 
 	for (j=0; j<nROI; j+=1)	
@@ -142,12 +143,15 @@ for (i=0; i<ConditionListLength; i+=1)
 			Variable temp_stimAvg = mean(temp_stim)
 			
 			if (numtype(temp_stimAvg)!=2)
+			//Calculate SD in initial ISI
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni]-(Prepoststimulus-1), timexAvg[NoOptoTimexIni]) temp_stim
+				Variable SDBase = V_sdev
 			//Opto
 				//Calculate Average responses
-				wavestats/Q/R=(timex0[OptoTimexIni]+Delay, timex0[OptoTimexIni]+Delay+AmpWindow) temp_stim
+				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni]+Delay+AmpWindow) temp_stim
 				variable AvgOpto_A = (V_avg)
 				variable MaxOpto_A = (V_max)
-				wavestats/Q/R=(timex0[OptoTimexIni+1]+Delay-AmpWindow, timex0[OptoTimexIni+1]+Delay) temp_stim
+				wavestats/Q/R=(timexAvg[OptoTimexIni+1]+Delay-AmpWindow, timexAvg[OptoTimexIni+1]+Delay) temp_stim
 				variable AvgOpto_B = (V_avg)
 				variable MaxOpto_B = (V_max)
 				variable AIOpto = ((AvgOpto_A-AvgOpto_B)/(AvgOpto_A+AvgOpto_B))
@@ -167,10 +171,10 @@ for (i=0; i<ConditionListLength; i+=1)
 		//No Opto
 		
 			//Calculate Average responses
-				wavestats/Q/R=(timex0[NoOptoTimexIni]+Delay, timex0[NoOptoTimexIni]+Delay+AmpWindow) temp_stim
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni]+Delay+AmpWindow) temp_stim
 				variable AvgNoOpto_A = (V_avg)
 				variable MaxNoOpto_A = (V_max)
-				wavestats/Q/R=(timex0[NoOptoTimexIni+1]+Delay-AmpWindow, timex0[NoOptoTimexIni+1]+Delay) temp_stim
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni+1]+Delay-AmpWindow, timexAvg[NoOptoTimexIni+1]+Delay) temp_stim
 				variable AvgNoOpto_B = (V_avg)
 				variable MaxNoOpto_B = (V_max)
 				variable AINoOpto = ((AvgNoOpto_A-AvgNoOpto_B)/(AvgNoOpto_A+AvgNoOpto_B))
@@ -180,12 +184,14 @@ for (i=0; i<ConditionListLength; i+=1)
 				ROIData[j][7] = AvgNoOpto_B
 				ROIData[j][8] = MaxNoOpto_B
 				ROIData[j][9] = AINoOpto
+				ROIData[j][10] = SDBase
 				
 				SetDimLabel 1, 5, AvgIni_NoOpto, ROIData
 				SetDimLabel 1, 6, MaxIni_NoOpto, ROIData
 				SetDimLabel 1, 7, AvgFin_NoOpto, ROIData
 				SetDimLabel 1, 8, MaxFin_NoOpto, ROIData
 				SetDimLabel 1, 9, AI_NoOpto, ROIData
+				SetDimLabel 1, 10, SDBaseline, ROIData
 				
 			//Restrict to AI between 1 and -1
 				if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
