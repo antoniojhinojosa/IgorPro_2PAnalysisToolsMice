@@ -11,7 +11,7 @@
 
 Function AnalysisVIPFlip()
 	//Load experiments preprocessed with Suite2P
-	LoadingSuite2P()
+	//LoadingSuite2P()
 	
 	variable i, j
 	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
@@ -51,7 +51,7 @@ Function AnalysisVIPFlip()
 	//Loco
 	variable nROI = dimsize($DFF0Str2,1)
 	if (dimsize($timexLoco,0) > 1)
-		FilterResponsiveROIQASD_Norm($QALoco, $timexLoco, avg_time, prepostStim)
+		FilterResponsiveROIQASD($QALoco, $timexLoco, avg_time, prepostStim)
 	endif
 		String QA_Nor_FilLoco = "QA_Nor_FilLoco" + num2str(i)
 		String QA_Nor_AvgLoco = "QA_Norx2_AvgLoco" + num2str(i)

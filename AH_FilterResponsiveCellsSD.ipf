@@ -7,9 +7,9 @@
 //Rest period is the ISI removing the first 4 seconds after No Opto presentation (start of trial).
 //Rest period defined after the No Opto Stimulus (2 in the trial).
 //Filters the traces with Avg during Stimulus > Avg Rest + 3*SD Rest.
-//Normalizes to the maximum of Stim period.
 
-function FilterResponsiveROIQASD_Norm(QA, timex, avg_time, prepostStim)
+
+function FilterResponsiveROIQASD(QA, timex, avg_time, prepostStim)
 
 wave QA
 wave timex
@@ -74,10 +74,6 @@ for (j=0; j<nROI; j+=1)
 	variable StimAvg = V_Avg
 	
 	Variable StDevFactor = 3
-	
-	//Normalize Maximum
-	variable StimMax = V_max
-	AVG_QA/=StimMax
 	
 	//Concatenate all ROIs
 	Concatenate/o/np=1 {AVGTrial_QA, AVG_QA} , AVGTrial_QA2
