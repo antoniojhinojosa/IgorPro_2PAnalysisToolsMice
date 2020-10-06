@@ -5,7 +5,7 @@
 
 Function LoadingSuite2P()
 	//Find FOV folders in root path
-	String pathroot = "C:Data:Tristan_Project:PV_ChR:M52:2020_08_03"
+	String pathroot = "C:Data:2020.06.29 M52:M52:2020.06.29"
 	newpath/o S_path, pathroot
 	String Directories = IndexedDir(S_path, -1, 0)
 	wave/t WaveFOV = ListToTextWave(Directories, ";")

@@ -109,7 +109,7 @@ wave loco
 variable locothreshold=5
 
 //Corrects high baseline that happens sometimes
-wavestats loco
+wavestats/q loco
 loco += -V_min
 
 // Make Boxes

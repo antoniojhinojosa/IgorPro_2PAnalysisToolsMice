@@ -64,7 +64,7 @@ Function AnalysisVIPFlip()
 		
 	//No Loco
 	if (dimsize($timexNoLoco,0) > 1)
-		FilterResponsiveROIQASD_Norm($QANoLoco, $timexNoLoco, avg_time, prepostStim)
+		FilterResponsiveROIQASD($QANoLoco, $timexNoLoco, avg_time, prepostStim)
 	endif
 		String QA_Nor_FilNoLoco = "QA_Nor_FilNoLoco" + num2str(i)
 		String QA_Nor_AvgNoLoco = "QA_Norx2_AvgNoLoco" + num2str(i)
