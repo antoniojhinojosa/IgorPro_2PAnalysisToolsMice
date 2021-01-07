@@ -9,7 +9,7 @@
 //Loco trial: 60 Opto of Loco, No Loco trial: <2 s of Loco(Both In Opto and No Opto).
 //Periods with mixed Loco and No Loco are replaced by NaNs.
 
-function SortLocoTrials(QA, Loco, timex, timewave)
+function SortLocoTrialsTreadmill(QA, Loco, timex, timewave)
 
 wave QA
 wave Loco
@@ -24,6 +24,7 @@ variable nStim = dimsize(timex,0)
 variable nROI = dimsize(QA,1)
 variable NumTimexTrial = 4
 variable PrestimX =0.1
+variable OptoTimex = 0, NoOptoTimex = 2
 String wavename = NameofWave(Loco)
 
 duplicate/o QA QA_loco
@@ -35,8 +36,8 @@ duplicate/o timewave timewave_noloco
 for (i=0; i<nStim; i+=NumTimexTrial)
 	//Cut trials and calculate time locomoting from Loco_Bin
 		//For Opto
-	Variable OnsetOpto = timex[i]
-	Variable OffsetOpto = timex[i+1]
+	Variable OnsetOpto = timex[i+OptoTimex]
+	Variable OffsetOpto = timex[i+OptoTimex+1]
 	
 	duplicate/o/R=[x2pnt(loco_bin,OnsetOpto),x2pnt(loco_bin,OffsetOpto)] loco_bin trial_Opto_bin
 	setscale/P x,0,delta, trial_Opto_bin
@@ -45,8 +46,8 @@ for (i=0; i<nStim; i+=NumTimexTrial)
 	variable LocoTotalTimeOpto = V_sum
 		//For No Opto
 
-	Variable OnsetNoOpto = timex[i]
-	Variable OffsetNoOpto = timex[i+1]
+	Variable OnsetNoOpto = timex[i+NoOptoTimex]
+	Variable OffsetNoOpto = timex[i+NoOptoTimex+1]
 	
 	duplicate/o/R=[x2pnt(loco_bin,OnsetNoOpto),x2pnt(loco_bin,OffsetNoOpto)] loco_bin trial_NoOpto_bin
 	setscale/P x,0,delta, trial_NoOpto_bin
