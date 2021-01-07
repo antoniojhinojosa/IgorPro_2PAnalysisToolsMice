@@ -106,7 +106,7 @@ end
 function binarizeLoco(loco)
 
 wave loco
-variable locothreshold=5
+variable locothreshold=25
 
 //Corrects high baseline that happens sometimes
 wavestats/q loco
