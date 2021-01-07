@@ -81,7 +81,7 @@ for (j=0; j<nROI; j+=1)
 	make/o/n=(trialsize,ROIgrowsize) AVGTrial_QA
 	AVGTrial_QA = AVGTrial_QA2
 	
-	//Eliminate no responsive cells. Delete to Remove filter temporarily
+	//Eliminate no responsive cells.
 	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
 		AVGTrial_QA[][j+1]= nan
 		QA_Nor_oriFil[][j]= nan
@@ -121,7 +121,7 @@ function CalculateAmplitudeANDAI (AVG_QALoco, AVG_QANoLoco, avg_time)
 	variable PrePostStimulus = 10
 	variable NumTimexTrial = 4, OptoTimexIni = 2, NoOptoTimexIni = 0
 	
-	//Loops Loco/NoLoco Opto/NoOpto
+//Loops Loco/NoLoco Opto/NoOpto
 	Make/O/N=2/T ConditionList ={Nameofwave(AVG_QALoco), NameofWave(AVG_QANoLoco)}
 	Make/O/N=2/T ConditionList2 ={"Loco", "NoLoco"}
 	Variable ConditionListLength= dimsize(ConditionList, 0)
@@ -143,11 +143,12 @@ for (i=0; i<ConditionListLength; i+=1)
 			Variable temp_stimAvg = mean(temp_stim)
 			
 			if (numtype(temp_stimAvg)!=2)
-			//Calculate SD in initial ISI
+//Calculate SD in initial ISI
 				wavestats/Q/R=(timexAvg[NoOptoTimexIni]-(Prepoststimulus-1), timexAvg[NoOptoTimexIni]) temp_stim
 				Variable SDBase = V_sdev
-			//Opto
-				//Calculate Average responses
+//Opto
+
+	//Calculate Average responses
 				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni]+Delay+AmpWindow) temp_stim
 				variable AvgOpto_A = (V_avg)
 				variable MaxOpto_A = (V_max)
@@ -168,9 +169,9 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 3, MaxFin_Opto, ROIData
 				SetDimLabel 1, 4, AIOpto, ROIData
 		
-		//No Opto
+//No Opto
 		
-			//Calculate Average responses
+	//Calculate Average responses
 				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni]+Delay+AmpWindow) temp_stim
 				variable AvgNoOpto_A = (V_avg)
 				variable MaxNoOpto_A = (V_max)
@@ -192,8 +193,8 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 8, MaxFin_NoOpto, ROIData
 				SetDimLabel 1, 9, AI_NoOpto, ROIData
 				SetDimLabel 1, 10, SDBaseline, ROIData
-				
-			//Restrict to AI between 1 and -1
+			
+	//Restrict to AI between 1 and -1
 				if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
 					ROIData [j][*] = NaN
 					NullROIAI += 1
@@ -213,3 +214,105 @@ endfor
 killwaves/Z temp_stim, AVG_QA, timexAvg, ConditionList, ConditionList2
 	
 end
+
+//This function eliminates all the ROIs of FOVs where the Optogenetic has no effect.
+//The difference of the initial of final amplitudes must be higher than 3*SD Baseline.
+
+function FilterOptoResp(wave ROIData, wave AVGTrial_QA, wave QA_Nor_oriFil)
+
+	duplicate/o/free/r=()(0) ROIData, AvgIni_Opto
+	duplicate/o/free/r=()(2) ROIData, AvgFin_Opto
+	duplicate/o/free/r=()(5) ROIData, AvgIni_NoOpto
+	duplicate/o/free/r=()(7) ROIData, AvgFin_NoOpto
+	duplicate/o/free/r=()(10) ROIData, SDBas
+	
+	variable nROI = dimsize(ROIData,0)
+	variable i
+	variable/g h=0
+	Variable StDevFactor = 3
+	for(i=0;i<nROI;i+=1)
+		variable AvgIni_Dif = abs(AvgIni_Opto[i][0]-AvgIni_NoOpto[i][0])
+		variable AvgFin_Dif = abs(AvgFin_Opto[i][0]-AvgFin_NoOpto[i][0])
+		variable SDBasROI = SDBas[i][0]
+		
+		if(AvgIni_Dif >= StDevFactor*SDBasROI || AvgFin_Dif >= StDevFactor*SDBasROI)
+		
+			h=1
+			
+		elseif(i == nROI-1 && h == 0)
+			AVGTrial_QA[][]= nan
+			QA_Nor_oriFil[][]= nan
+			ROIData[][] = nan
+		endif
+	endfor
+END
+
+//||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||//
+//Altered by LL 15/4/2019.  The significance of a given correlation value is now calcualted from the actual distribution of correlation values
+//rather than using Rozans assumption that the distrbutioin is flat 
+//||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||//
+Function Correlation_linear(wave Loco, wave QA)
+
+
+duplicate/o QA, All
+
+variable sigpvalue = 0.02
+variable i
+
+
+variable Hz = 1/dimdelta(All, 0)
+
+
+make/FREE/o/n=(dimsize(All,1)) List_Corr_LOCO_CCvalues
+make/FREE/o/n=(dimsize(All,1)) List_Corr_LOCO_Pvalues
+
+
+Make/FREE/o/n=0 ROI_list_Corr_NS
+Make/FREE/o/n=0 ROI_list_Corr_pos
+Make/FREE/o/n=0 ROI_list_Corr_neg
+
+variable LenAll=dimsize(All,0)
+variable deltat=dimdelta(All,0)
+variable LenROIs=dimsize(All,1)
+
+// Big Loop through all ROIs
+
+
+FOR (i=0;i<LenROIs;i+=1)
+	duplicate/FREE/o/r=[][i] All temp1
+	StatsLinearCorrelationTest/ALPH=0.05/Q Loco, temp1
+	wave W_StatsLinearCorrelationTest
+	List_Corr_LOCO_CCvalues[i]=W_StatsLinearCorrelationTest[1] // 1 for Pearson
+	List_Corr_LOCO_Pvalues[i]=W_StatsLinearCorrelationTest[7]  //p value	
+ENDFOR
+
+// Devide the ROIs in significantly positively or negatively correlated with locomotion, or not significant
+FOR (i=0;i<LenROIs;i+=1)
+	if ((List_Corr_LOCO_Pvalues[i] > sigpvalue) && (List_Corr_LOCO_Pvalues[i] < (1-sigpvalue)))
+			InsertPoints/M=0 (dimsize(ROI_list_Corr_NS,0)),1, ROI_list_Corr_NS
+			ROI_list_Corr_NS[dimsize(ROI_list_Corr_NS,0)-1]=i
+	elseif ((List_Corr_LOCO_Pvalues[i] < sigpvalue) && List_Corr_LOCO_CCvalues[i]>=0)
+			InsertPoints/M=0 (dimsize(ROI_list_Corr_pos,0)),1, ROI_list_Corr_pos
+			ROI_list_Corr_pos[dimsize(ROI_list_Corr_pos,0)-1]=i
+	elseif ( (List_Corr_LOCO_Pvalues[i]< sigpvalue) && List_Corr_LOCO_CCvalues[i]<0)
+			InsertPoints/M=0 (dimsize(ROI_list_Corr_neg,0)),1, ROI_list_Corr_neg
+			ROI_list_Corr_neg[dimsize(ROI_list_Corr_neg,0)-1]=i
+	endif
+ENDFOR
+
+//make the traces flat (=1) so that is not picked by the responsive filter later on.
+	variable j,k, ROINegNum = dimsize(ROI_list_Corr_neg,0), ROINSNum = dimsize(ROI_list_Corr_NS,0)
+	
+	for(j=0;j<ROINegNum;j+=1)
+		variable thisROI = ROI_List_Corr_neg[j]
+		All[][thisROI] = 1
+	endfor
+	for(k=0;k<ROINSNum;k+=1)
+		thisROI = ROI_List_Corr_NS[k]
+		All[][thisROI] = 1
+	endfor
+
+killwaves W_StatsLinearCorrelationTest
+END
+///////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////

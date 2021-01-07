@@ -27,7 +27,11 @@ Function AnalysisVIPFlip()
 		LocoStr= "Loco_ori" + num2str(i)
 		wave timewave_ori
 		wave timex_ori
-		SortLocoTrialsTreadmill($DFF0Str2,$LocoStr,timex_ori, timewave_ori)
+//Filter stimulus correlation
+		Correlation_linear(timewave_ori, $DFF0Str2)
+		wave All
+//Sort Loco and no Loco trials
+		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori, timewave_ori)
 		String QALoco = "QA_Nor_Loco" + num2str(i)
 		String QANoLoco = "QA_Nor_NoLoco" + num2str(i)
 		String TimewaveLoco = "Timewave_Loco" + num2str(i)
@@ -75,9 +79,16 @@ Function AnalysisVIPFlip()
 			Rename AVGTrial_QA, $QA_Nor_AvgNoLoco
 		endif
 		
-	//Get data from each ROI
+	//Get Amp and AI from each ROI
 		CalculateAmplitudeANDAI ($QA_Nor_AvgLoco,  $QA_Nor_AvgNoLoco, avg_time)
 		wave ROIDataLoco, ROIDataNoLoco
+		
+	//Filter for Opto effect
+		FilterOptoResp(ROIDataLoco, $QA_Nor_AvgLoco, $QA_Nor_FilNoLoco)
+		NVAR h = h
+		Variable NullOpto = h
+		
+	//Add more data to ROIData
 		InsertPoints/M=1/V=(nan) 0,5, ROIDataLoco, ROIDataNoLoco
 		SetDimLabel 1, 0, Date, ROIDataLoco, ROIDataNoLoco
 		SetDimLabel 1, 1, ROI, ROIDataLoco, ROIDataNoLoco
@@ -111,7 +122,7 @@ Function AnalysisVIPFlip()
 		NVAR nullROIAINoLoco
 		nullROILoco += nullROIAILoco
 		nullROINoLoco += nullROIAINoLoco
-
+		
 
 	//Kill waves
 		if (dimsize($timexLoco,0) <= 1)
@@ -122,7 +133,7 @@ Function AnalysisVIPFlip()
 		endif
 		
 		
-		if(nullROILoco >= nROI)
+		if(nullROILoco >= nROI || NullOpto == 0)
 			Killwaves/z $QA_Nor_AvgLoco, $QA_Nor_FilLoco, $ROIDataLocoName
 		endif
 		
@@ -134,7 +145,7 @@ Function AnalysisVIPFlip()
 
 //Kill waves
 	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
-	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA
+	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All
 	
 	killvariables/A
 end
