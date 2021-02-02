@@ -114,8 +114,8 @@ wave loco
 variable locothreshold=3
 
 //Corrects high baseline that happens sometimes
-wavestats/q loco
-loco += -V_min
+//wavestats/q loco
+//loco += -V_min
 
 // Make Boxes
 	//variable Box
@@ -149,20 +149,17 @@ Function CorrectWrongTreadmill(wave loco)
 	//Baseline definition. Change Avg to 1300 or 900.
 	Make/free/o/N=100/O loco_Hist
 	Histogram/B=1 loco, loco_hist
-	Variable BaselineAvg = 1300
+	Variable Baseline = 1300
 	wavestats/q loco_hist
-	variable Baseline = V_maxloc
-	if(BaselineAvg > BaselineAvg + 200 || BaselineAvg < BaselineAvg - 200)
-		Baseline = BaselineAvg
-	endif
+	variable BaselineDif = Baseline-900
 	
 	//Correction 1: From Scanimage to wrong arduino values
 	
-	MatrixOp/free/o locoArd = 0.13949*Loco*BaselineAvg/Baseline
+	MatrixOp/free/o locoArd = 0.13949*(Loco-BaselineDif)
 	
 	//Correction 2: "right" arduino values assuming there is only change in x displacement.
 	
-	MatrixOp/o locoCorr = abs(sqrt(abs(locoArd*locoArd-127.5*127.5))*(60/127.5)-60)
+	MatrixOp/o locoCorr = abs((locoArd-127.5)*60/127.5)
 	setscale/P x,0,delta, locoCorr
 	
 	
