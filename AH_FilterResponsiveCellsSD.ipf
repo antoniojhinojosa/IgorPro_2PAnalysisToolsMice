@@ -17,7 +17,7 @@ wave avg_time
 variable prepostStim
 variable NumTimexTrial = 4, OptoIni = 2, NoOptoIni = 0
 variable Delay = 0.5
-Variable FilterOn = 0		//0 to remove the SD filter temporarily
+Variable FilterOn = 1		//0 to remove the SD filter temporarily
 
 wave QA_Nor_oriFil
 Duplicate/o QA QA_Nor_oriFil
@@ -51,7 +51,7 @@ for (j=0; j<nROI; j+=1)
 		setscale/P x,0,delta, tempQA
 		
 //NaNs to 0 to do the trial average
-		//tempQA = numtype(tempQA)==2 ? 0 : tempQA
+		tempQA = numtype(tempQA)==2 ? 0 : tempQA
 		AVG_QA += tempQA[p]
 	endfor
 	
@@ -65,12 +65,6 @@ for (j=0; j<nROI; j+=1)
 	variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
 	variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
 	variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1]+Delay)
-
-//Measure STDev in Opto bit
-	variable startOpto = x2pnt(AVG_QA, timex0[OptoIni]+Delay)
-	variable stopOpto = x2pnt(AVG_QA, timex0[OptoIni+1]+Delay)
-
-	
 	
 	wavestats/Q/r=[startbase, stopbase] AVG_QA
 	variable baseStDev= V_sdev
@@ -78,11 +72,6 @@ for (j=0; j<nROI; j+=1)
 	wavestats/Q/r=[startStim, stopStim] AVG_QA
 	variable StimStDev= V_sdev
 	variable StimAvg = V_Avg
-	wavestats/Q/r=[startOpto, stopOpto] AVG_QA
-	variable OptoStDev= V_sdev
-	variable OptoAvg = V_avg
-	
-
 	
 	Variable StDevFactor = 3
 	
@@ -93,7 +82,7 @@ for (j=0; j<nROI; j+=1)
 	AVGTrial_QA = AVGTrial_QA2
 	
 	//Eliminate no responsive cells.
-	if (StimAvg <= baseStDev*StDevFactor+baseAvg && OptoAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
+	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
 		AVGTrial_QA[][j+1]= nan
 		QA_Nor_oriFil[][j]= nan
 		nullROI+=1
@@ -316,11 +305,11 @@ ENDFOR
 	
 	for(j=0;j<ROINegNum;j+=1)
 		variable thisROI = ROI_List_Corr_neg[j]
-		All[][thisROI] = NaN
+		All[][thisROI] = 1
 	endfor
 	for(k=0;k<ROINSNum;k+=1)
 		thisROI = ROI_List_Corr_NS[k]
-		All[][thisROI] = NaN
+		All[][thisROI] = 1
 	endfor
 
 killwaves W_StatsLinearCorrelationTest
