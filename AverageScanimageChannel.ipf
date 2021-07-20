@@ -14,22 +14,15 @@ function average(Ch3Loco)
 	make/o/n=(size) empty
 	empty[][0]=nan
 	concatenate/o {empty,Avg}, Ch3Loco_Av
-	//SetScale/P x 0,0.09152,"", Ch4Stim_Av
 	Duplicate/o/R=[*][1] Ch3Loco_Av Ch3Loco_AvUni
 	Redimension/n=(-1) Ch3Loco_AvUni
 	
 	variable locomin
 	variable jj
 	variable LenLoco=dimsize(Ch3Loco_AvUni,0)
-	//wave w_OffLoco
+
 	make/o/n=(dimsize(Ch3Loco_AvUni,0)) w_OffLoco
 	wavestats/q/m=1 Ch3Loco_AvUni
-	//Offset at the minimum. Keep it out as there are loco traces with locomotion all the way.
-//	locomin=V_min
-//	For (jj=0;jj<LenLoco;jj+=1)
-//			w_OffLoco[jj]=(Ch3Loco_AvUni[jj]-locomin)*0.4
-//	endfor
-//	Ch3Loco_AvUni=w_OffLoco
 	
 	
 	killwaves Avg
@@ -85,3 +78,46 @@ function SumFrame(wave Ch3Loco)
 //	Ch3Loco_AvUni=w_OffLoco
 	
 end
+
+//This function takes the images from Bob (Scanimage 5, 12 bit signed) and transform it to cm/s
+
+Function Locotocm_s(wave Loco)
+	//Linear relation between Matlab Voltage and Scanimage pixel intensity.
+	Variable ScantoMatlabA = -0.0047
+	Variable ScantoMatlabB = 0.0027
+	//Multiplication in Matlab to span 0-5 V range in the DAQ board
+	Variable MatlabFactor = 1/25
+	//Transformation
+	Loco *= ScantoMatlabB/MatlabFactor
+	Loco += ScantoMatlabA/MatlabFactor
+	
+	//Correct negative values in baseline
+	Variable i,length = dimsize(Loco,0)
+	For(i=0;i<length;i+=1)
+		
+		
+	endfor	
+END
+
+//Same as previous one but for loco before I added division by time
+
+Function OldLocotocm_s(wave Loco)
+	//Linear relation between Matlab Voltage and Scanimage pixel intensity.
+	Variable ScantoMatlabA = -0.0047
+	Variable ScantoMatlabB = 0.0027
+	//Multiplication in Matlab to span 0-5 V range in the DAQ board
+	Variable MatlabFactor = 5/2
+	//Time per Matlab count measured
+	Variable normalTime = 0.0018
+	//Transformation
+	Variable i,length = dimsize(Loco,0)
+	For(i=0;i<length;i+=1)
+		Variable LocoPoint = Loco[i]
+		if(LocoPoint < 100)
+			Loco[i] *= ScantoMatlabB/(MatlabFactor*normalTime)
+			Loco[i] += ScantoMatlabA/(MatlabFactor*normalTime)
+		else
+			Loco[i] = Loco[i-1]
+		endif
+	endfor
+END
