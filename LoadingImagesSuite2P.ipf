@@ -5,7 +5,7 @@
 
 Function LoadingSuite2P()
 	//Find FOV folders in root path
-	String pathroot = "C:Data:Hipolito:20210521"
+	String pathroot = "C:Data:Lazarillo:20210728"
 	newpath/o S_path, pathroot
 	String Directories = IndexedDir(S_path, -1, 0)
 	wave/t WaveFOV = ListToTextWave(Directories, ";")
@@ -49,6 +49,8 @@ Function LoadingSuite2P()
 		AutoLoadScanImage(pathroot, LocoChStr)
 		LocoChStr = filename + FOVIndex + "_Ch3"
 		average($LocoChStr)
+		wave Ch3Loco_AvUni
+		Locotocm_s(Ch3Loco_AvUni) //Transform Loco from intensity values to cm/s
 		LocoStr= "Loco_ori" + FOVIndex
 		Rename Ch3Loco_AvUni, $LocoStr
 	
@@ -58,7 +60,7 @@ Function LoadingSuite2P()
 		SetScale/P x 0, delta,"", $DFF0Str2
 		
 	//KillWaves
-		killwaves/Z Ch3Loco_Av, Ch3Loco_AvUni, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
+		killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
 		killdatafolder/z Tag0
 		killwaves/z $USWave1, $USWave2, $USWave3, $LocoChStr
 		

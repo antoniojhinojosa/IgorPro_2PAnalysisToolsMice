@@ -106,11 +106,8 @@ end
 function binarizeLoco(loco)
 
 wave loco
-variable locothreshold=25
+variable locothreshold=1 // in cm/s
 
-//Corrects high baseline that happens sometimes
-wavestats/q loco
-loco += -V_min
 
 // Make Boxes
 	//variable Box
