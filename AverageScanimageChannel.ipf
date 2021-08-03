@@ -94,8 +94,10 @@ Function Locotocm_s(wave Loco)
 	//Correct negative values in baseline
 	Variable i,length = dimsize(Loco,0)
 	For(i=0;i<length;i+=1)
-		
-		
+		Variable LocoPoint = Loco[i]
+		if(LocoPoint < 0)
+			Loco[i] = 0
+		endif
 	endfor	
 END
 
