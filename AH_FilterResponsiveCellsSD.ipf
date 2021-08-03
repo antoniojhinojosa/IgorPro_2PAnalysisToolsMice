@@ -81,7 +81,7 @@ for (j=0; j<nROI; j+=1)
 	make/o/n=(trialsize,ROIgrowsize) AVGTrial_QA
 	AVGTrial_QA = AVGTrial_QA2
 	
-	//Eliminate no responsive cells.
+	//Eliminate no responsive cells on No Opto.
 	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
 		AVGTrial_QA[][j+1]= nan
 		QA_Nor_oriFil[][j]= nan
