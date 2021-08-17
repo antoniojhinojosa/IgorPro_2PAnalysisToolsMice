@@ -84,9 +84,9 @@ Function AnalysisVIPFlip()
 		wave ROIDataLoco, ROIDataNoLoco
 		
 	//Filter for Opto effect
-		FilterOptoResp(ROIDataLoco, $QA_Nor_AvgLoco, $QA_Nor_FilNoLoco)
+		//FilterOptoResp(ROIDataLoco, $QA_Nor_AvgLoco, $QA_Nor_FilNoLoco)
 		NVAR h = h
-		Variable NullOpto = h
+		Variable NullOpto = 1
 		
 	//Add more data to ROIData
 		InsertPoints/M=1/V=(nan) 0,5, ROIDataLoco, ROIDataNoLoco
