@@ -1,21 +1,18 @@
 ﻿#pragma TextEncoding = "UTF-8"
 #pragma rtGlobals=3		// Use modern global access method and strict wave access.
 
-//Filters for responsive cells during No Opto stimulus. No Opto preceeds Opto.
-//Averages QAs across trials.
+//Filters for responsive cells during No Opto stimulus
+//No Opto preceeds Opto as described by NoOptoIni and OptoIni variables
+//Averages QAs across trials separately Opto and NoOpto.
 //Stimulus period is exactly the defined by timewave.
 //baseline period is the ISI removing the first 4 seconds after No Opto presentation (start of trial).
 //baseline period defined after the No Opto Stimulus (2 in the trial).
-//Filters the traces with Avg during Stimulus > Avg baseline + 3*SD baseline.
+//Filters the traces with Avg during Stimulus > Avg baseline + 3*SD baseline, both in Opto and No Opto.
 
 
-function FilterResponsiveROIQASD(QA, timex, avg_time, prepostStim)
+function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
 
-wave QA
-wave timex
-wave avg_time
-variable prepostStim
-variable NumTimexTrial = 4, OptoIni = 2, NoOptoIni = 0
+variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
 variable Delay = 0.5
 Variable FilterOn = 0		//0 to remove the SD filter temporarily
 
@@ -23,7 +20,8 @@ wave QA_Nor_oriFil
 Duplicate/o QA QA_Nor_oriFil
 variable i, j
 variable delta=DimDelta(QA, 0) 
-variable nStim = dimsize(timex,0)
+variable nStimO0 = dimsize(timexO0,0)
+variable nStimO1 = dimsize(timexO1,0)
 variable nROI = dimsize(QA,1)
 String wavename = NameofWave(QA)
 
@@ -34,29 +32,55 @@ if (nROI==0)
 	nROI=1
 endif
 
-duplicate/o avg_time AVG_QA
+variable startAvg = x2pnt(QA, timexO0[0]-prepostStim)	
+variable stopAvg = x2pnt(QA, timexO0[1]+prepostStim) 
+duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
+duplicate/o/free AVG_QAO0, AVG_QAO1
+variable condsize = dimsize(AVG_QAO1,0)
+//Correct for timex inconsistencies
+if(condsize != trialsize/2 )
+	Redimension/N=(condsize-1) AVG_QAO1
+endif
+
 wave AVGTrial_QA, AVGTrial_QA2
 make/o/n=(trialsize) AVGTrial_QA
 setscale/P x,0,delta, AVGTrial_QA
 Variable/g nullROI = 0
 for (j=0; j<nROI; j+=1)
 	duplicate/o/R=[][j] QA QAROI
-	AVG_QA=0
-//Trial average
-	for (i=0; i<nStim; i+=NumTimexTrial)
+	AVG_QAO0=0
+	AVG_QAO1=0
+
+//Trial average in Opto and NoOpto and joining both in the average
+//NoOpto = O0
+	for (i=0; i<nStimO0; i+=NumTimexCond)
 		//Cut trials
-		variable start = x2pnt(QAROI, timex[i]-prepostStim)	
-		variable stop = x2pnt(QAROI, timex[i+(NumTimexTrial-1)]+prepostStim) 
+		variable start = x2pnt(QAROI, timexO0[i]-prepostStim)	
+		variable stop = x2pnt(QAROI, timexO0[i+(NumTimexCond-1)]+prepostStim) 
 		duplicate/o/R=[start, stop][] QAROI tempQA
 		setscale/P x,0,delta, tempQA
-		
-//NaNs to 0 to do the trial average
-		//tempQA = numtype(tempQA)==2 ? 0 : tempQA
-		AVG_QA += tempQA[p]
+		AVG_QAO0 += tempQA[p]
 	endfor
+	AVG_QAO0 /=(nStimO0/2)
+	setscale/P x,0,delta, AVG_QAO0
 	
-	AVG_QA /=(nStim/2)
-	setscale/P x,0,delta, AVG_QA
+//Opto = O1
+	for (i=0; i<nStimO1; i+=NumTimexCond)
+		//Cut trials
+		start = x2pnt(QAROI, timexO1[i]-prepostStim)	
+		stop = x2pnt(QAROI, timexO1[i+(NumTimexCond-1)]+prepostStim) 
+		duplicate/o/R=[start, stop][] QAROI tempQA
+		setscale/P x,0,delta, tempQA
+		AVG_QAO1 += tempQA[p]
+	endfor
+	AVG_QAO1 /=(nStimO1/2)
+	setscale/P x,0,delta, AVG_QAO1
+	
+	if( NoOptoIni < OptoIni)
+		concatenate/o/np=0 {AVG_QAO0,AVG_QAO1}, AVG_QA
+	elseif (NoOptoIni > OptoIni)
+		concatenate/o/np=0 {AVG_QAO1, AVG_QAO0}, AVG_QA
+	endif
 	
 //Measure STDev in No Opto bit
 	times(avg_time)

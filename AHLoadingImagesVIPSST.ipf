@@ -2,9 +2,10 @@
 #pragma rtGlobals=3		// Use modern global access method and strict wave access.
 
 //This Pipeline analyses Scanimage experiments with Adaptation protocol with Optogenetics.
-//Input: Loco trace, QA, timewave, timex and ExpConditions. They must be loaded before hand.
-//1. Traces are divided in Locomotion and no Locomotion periods.
-//2. Not responsive cells during No Opto periods are removed.
+//Input: Loco trace, QA, timewave, timex and ExpConditions. They must be loaded before hand
+//or use LoadingSuite2P function.
+//1. Traces are divided in Locomotion and no Locomotion periods and Opto No Opto separated.
+//2. Not responsive cells during No Opto and Opto periods are removed.
 //3. Amplitudes and adaptive index are calculated and placed in ROIData.
 //Output: 	Trial averages (QA and timewave, Loco and No Loco), timex and timewave (Loco and No Loco)
 			//ROIData (Loco and No Loco)
@@ -31,19 +32,25 @@ Function AnalysisVIPFlip()
 		Correlation_linear(timewave_ori, $DFF0Str2)
 		wave All
 //Sort Loco and no Loco trials
-		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori, timewave_ori)
-		String QALoco = "QA_Nor_Loco" + num2str(i)
-		String QANoLoco = "QA_Nor_NoLoco" + num2str(i)
-		String TimewaveLoco = "Timewave_Loco" + num2str(i)
-		String TimewaveNoLoco = "Timewave_NoLoco" + num2str(i)
-		String timexLoco = "Timex_Loco" + num2str(i)
-		String timexNoLoco = "Timex_NoLoco" + num2str(i)
-		Rename QA_Loco, $QALoco
-		Rename QA_NoLoco, $QANoLoco
-		Rename Timewave_loco, $TimewaveLoco
-		Rename Timewave_NoLoco, $TimewaveNoLoco
-		Rename timex_Loco, $timexLoco
-		Rename timex_NoLoco, $timexNoLoco
+		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
+		String QAL0O0 = "QA_Nor_L0O0_" + num2str(i)
+		String QAL0O1 = "QA_Nor_L0O1_" + num2str(i)
+		String QAL1O0 = "QA_Nor_L1O0_" + num2str(i)
+		String QAL1O1 = "QA_Nor_L1O1_" + num2str(i)
+		
+		String timexL0O0 = "timex_L0O0_" + num2str(i)
+		String timexL0O1 = "timex_L0O1_" + num2str(i)
+		String timexL1O0 = "timex_L1O0_" + num2str(i)
+		String timexL1O1 = "timex_L1O1_" + num2str(i)
+		Rename QA_L0O0, $QAL0O0
+		Rename QA_L0O1, $QAL0O1
+		Rename QA_L1O0, $QAL1O0
+		Rename QA_L1O1, $QAL1O1
+
+		Rename timex_L0O0, $timexL0O0
+		Rename timex_L0O1, $timexL0O1
+		Rename timex_L1O0, $timexL1O0
+		Rename timex_L1O1, $timexL1O1
 	
 	//Calculate Avg_time
 		variable prepostStim = 10
@@ -54,8 +61,8 @@ Function AnalysisVIPFlip()
 	//Filter Responsive ROIs and calculate average of trials
 	//Loco
 	variable nROI = dimsize($DFF0Str2,1)
-	if (dimsize($timexLoco,0) > 1)
-		FilterResponsiveROIQASD($QALoco, $timexLoco, avg_time, prepostStim)
+	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
+		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
 	endif
 		String QA_Nor_FilLoco = "QA_Nor_FilLoco" + num2str(i)
 		String QA_Nor_AvgLoco = "QA_Norx2_AvgLoco" + num2str(i)
@@ -67,8 +74,8 @@ Function AnalysisVIPFlip()
 		endif
 		
 	//No Loco
-	if (dimsize($timexNoLoco,0) > 1)
-		FilterResponsiveROIQASD($QANoLoco, $timexNoLoco, avg_time, prepostStim)
+	if (dimsize($timexL0O0,0) > 1 && dimsize($timexL0O1,0) > 1)
+		FilterResponsiveROIQASD(All, $timexL0O0, $timexL0O1, avg_time, prepostStim)
 	endif
 		String QA_Nor_FilNoLoco = "QA_Nor_FilNoLoco" + num2str(i)
 		String QA_Nor_AvgNoLoco = "QA_Norx2_AvgNoLoco" + num2str(i)
@@ -84,9 +91,9 @@ Function AnalysisVIPFlip()
 		wave ROIDataLoco, ROIDataNoLoco
 		
 	//Filter for Opto effect
-		//FilterOptoResp(ROIDataLoco, $QA_Nor_AvgLoco, $QA_Nor_FilNoLoco)
+		FilterOptoResp(ROIDataLoco, $QA_Nor_AvgLoco, $QA_Nor_FilNoLoco)
 		NVAR h = h
-		Variable NullOpto = 1
+		Variable NullOpto = h
 		
 	//Add more data to ROIData
 		InsertPoints/M=1/V=(nan) 0,5, ROIDataLoco, ROIDataNoLoco
@@ -125,11 +132,11 @@ Function AnalysisVIPFlip()
 		
 
 	//Kill waves
-		if (dimsize($timexLoco,0) <= 1)
-			Killwaves/z $timewaveLoco, $timexLoco, $QALoco, $QA_Nor_AvgLoco, $QA_Nor_FilLoco, $ROIDataLocoName
+		if (dimsize($timexL1O0,0) <= 1)
+			Killwaves/z $timexL1O0, $timexL1O1, $QAL1O0, $QAL1O1, $QA_Nor_AvgLoco, $QA_Nor_FilLoco, $ROIDataLocoName
 		endif
-		if (dimsize($timexNoLoco,0) <= 1)
-			Killwaves/z $timewaveNoLoco, $timexNoLoco, $QANoLoco, $QA_Nor_AvgNoLoco, $QA_Nor_FilNoLoco, $ROIDataNoLocoName
+		if (dimsize($timexL0O0,0) <= 1)
+			Killwaves/z $timexL0O0, $timexL0O1, $QAL0O0, $QAL0O1, $QA_Nor_AvgNoLoco, $QA_Nor_FilNoLoco, $ROIDataNoLocoName
 		endif
 		
 		
