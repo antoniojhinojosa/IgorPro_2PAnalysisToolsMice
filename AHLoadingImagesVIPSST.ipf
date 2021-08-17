@@ -69,7 +69,7 @@ Function AnalysisVIPFlip()
 		NVAR nullROI = nullROI
 		Variable nullROILoco = nullROI
 		if(nullROILoco < nROI)
-			Rename QA_Nor_oriFil, $QA_Nor_FilLoco
+
 			Rename AVGTrial_QA, $QA_Nor_AvgLoco
 		endif
 		
@@ -82,7 +82,6 @@ Function AnalysisVIPFlip()
 		NVAR nullROI = nullROI
 		Variable nullROINoLoco = nullROI
 		if(nullROINoLoco < nROI)
-			Rename QA_Nor_oriFil, $QA_Nor_FilNoLoco
 			Rename AVGTrial_QA, $QA_Nor_AvgNoLoco
 		endif
 		

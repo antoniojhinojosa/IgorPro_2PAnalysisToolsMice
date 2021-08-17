@@ -14,10 +14,8 @@ function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_tim
 
 variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
 variable Delay = 0.5
-Variable FilterOn = 0		//0 to remove the SD filter temporarily
+Variable FilterOn = 1		//0 to remove the SD filter temporarily
 
-wave QA_Nor_oriFil
-Duplicate/o QA QA_Nor_oriFil
 variable i, j
 variable delta=DimDelta(QA, 0) 
 variable nStimO0 = dimsize(timexO0,0)
@@ -32,8 +30,11 @@ if (nROI==0)
 	nROI=1
 endif
 
-variable startAvg = x2pnt(QA, timexO0[0]-prepostStim)	
-variable stopAvg = x2pnt(QA, timexO0[1]+prepostStim) 
+times(avg_time)
+wave timex0
+
+variable startAvg = x2pnt(QA, timex0[0]-prepostStim)	
+variable stopAvg = x2pnt(QA, timex0[1]+prepostStim) 
 duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
 duplicate/o/free AVG_QAO0, AVG_QAO1
 variable condsize = dimsize(AVG_QAO1,0)
@@ -83,8 +84,6 @@ for (j=0; j<nROI; j+=1)
 	endif
 	
 //Measure STDev in No Opto bit
-	times(avg_time)
-	wave timex0
 	variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(PrepostStim-4))
 	variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
 	variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
@@ -119,7 +118,6 @@ for (j=0; j<nROI; j+=1)
 	//Eliminate no responsive cells.
 	if (StimAvg <= baseStDev*StDevFactor+baseAvg && OptoAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
 		AVGTrial_QA[][j+1]= nan
-		QA_Nor_oriFil[][j]= nan
 		nullROI+=1
 	endif
 endfor
