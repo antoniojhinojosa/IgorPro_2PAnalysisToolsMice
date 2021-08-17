@@ -92,13 +92,8 @@ for (j=0; j<nROI; j+=1)
 	make/o/n=(trialsize,ROIgrowsize) AVGTrial_QA
 	AVGTrial_QA = AVGTrial_QA2
 	
-<<<<<<< HEAD
-	//Eliminate no responsive cells on No Opto.
-	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
-=======
 	//Eliminate no responsive cells.
 	if (StimAvg <= baseStDev*StDevFactor+baseAvg && OptoAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
->>>>>>> parent of c7b78d8 (Revert "Update AH_FilterResponsiveCellsSD.ipf")
 		AVGTrial_QA[][j+1]= nan
 		QA_Nor_oriFil[][j]= nan
 		nullROI+=1

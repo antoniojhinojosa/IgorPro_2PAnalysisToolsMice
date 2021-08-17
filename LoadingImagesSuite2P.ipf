@@ -5,16 +5,16 @@
 
 Function LoadingSuite2P()
 	//Find FOV folders in root path
-	String pathroot = "C:Data:Kassandra:20210811"
+	String pathroot = "C:Data:Lazarillo:20210809"
 	newpath/o S_path, pathroot
 	String Directories = IndexedDir(S_path, -1, 0)
 	wave/t WaveFOV = ListToTextWave(Directories, ";")
 	Variable NumFields = dimsize(WaveFOV, 0)
 	Variable i
 	string filename, pathstr, RegPlaneStr, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr
-	
+
 	for (i=0;i<NumFields;i+=1)
-	
+
 	//Load registered planes
 		String FOVIndex = WaveFOV[i]
 		pathstr= pathroot + ":" + FOVIndex
@@ -24,17 +24,17 @@ Function LoadingSuite2P()
 		elseif (FOVIndex2 >= 10)
 			filename = "ori_000"
 		endif
-		
+
 		RegPlaneStr= filename + FOVIndex + "_Ch1_nr.tif"
 		AutoLoadScanImage(pathstr, RegPlaneStr)
 		Killdatafolder Tag0
-		
+
 	//Load ROIs
 		pathROIMask = pathstr + ":Suite2P_out.mat"
 		MLLoadWave/Q/O/M=2/Y=4/E/V/S pathROIMask
 		string ROIMask= "ROIMask_ori" + FOVIndex
 		Rename ROIWave, $ROIMask
-		
+
 	//Calculate DFF0
 		RegPlaneStr= filename + FOVIndex + "_Ch1_nr"
 		DFF0($ROIMask, $RegPlaneStr)
@@ -53,16 +53,16 @@ Function LoadingSuite2P()
 		Locotocm_s(Ch3Loco_AvUni) //Transform Loco from intensity values to cm/s
 		LocoStr= "Loco_ori" + FOVIndex
 		Rename Ch3Loco_AvUni, $LocoStr
-	
+
 	//SetScale
 		variable delta = 0.1647446457990115
 		SetScale/P x 0, delta,"", $LocoStr
 		SetScale/P x 0, delta,"", $DFF0Str2
-		
+
 	//KillWaves
 		killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
 		killdatafolder/z Tag0
 		killwaves/z $USWave1, $USWave2, $USWave3, $LocoChStr
-		
+
 	endfor
 end
