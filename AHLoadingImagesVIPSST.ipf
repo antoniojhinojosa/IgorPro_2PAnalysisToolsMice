@@ -29,7 +29,10 @@ Function AnalysisVIPFlip()
 		wave timewave_ori
 		wave timex_ori
 //Filter stimulus correlation
-		Correlation_linear(timewave_ori, $DFF0Str2)
+		removeOpto2($DFF0Str2, timex_ori,timewave_ori)
+		wave timewaveO0
+		wave QAO0
+		Correlation_linear(timewaveO0, $DFF0Str2, QAO0)
 		wave All
 //Sort Loco and no Loco trials
 		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
@@ -52,13 +55,13 @@ Function AnalysisVIPFlip()
 		Rename timex_L1O0, $timexL1O0
 		Rename timex_L1O1, $timexL1O1
 	
-	//Calculate Avg_time
+//Calculate Avg_time
 		variable prepostStim = 10
 		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time
 	
 		
-	
-	//Filter Responsive ROIs and calculate average of trials
+
+//Filter Responsive ROIs and calculate average of trials
 	//Loco
 	variable nROI = dimsize($DFF0Str2,1)
 	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
@@ -68,8 +71,7 @@ Function AnalysisVIPFlip()
 		String QA_Nor_AvgLoco = "QA_Norx2_AvgLoco" + num2str(i)
 		NVAR nullROI = nullROI
 		Variable nullROILoco = nullROI
-		if(nullROILoco < nROI)
-
+		if(nullROILoco < nROI && exists("AvgTrial_QA") == 1)
 			Rename AVGTrial_QA, $QA_Nor_AvgLoco
 		endif
 		
@@ -81,7 +83,7 @@ Function AnalysisVIPFlip()
 		String QA_Nor_AvgNoLoco = "QA_Norx2_AvgNoLoco" + num2str(i)
 		NVAR nullROI = nullROI
 		Variable nullROINoLoco = nullROI
-		if(nullROINoLoco < nROI)
+		if(nullROINoLoco < nROI && exists("AvgTrial_QA") == 1)
 			Rename AVGTrial_QA, $QA_Nor_AvgNoLoco
 		endif
 		
@@ -90,9 +92,9 @@ Function AnalysisVIPFlip()
 		wave ROIDataLoco, ROIDataNoLoco
 		
 	//Filter for Opto effect
-		FilterOptoResp(ROIDataLoco, $QA_Nor_AvgLoco, $QA_Nor_FilNoLoco)
+		//FilterOptoResp(ROIDataLoco, $QA_Nor_AvgLoco, $QA_Nor_FilNoLoco)
 		NVAR h = h
-		Variable NullOpto = h
+		Variable NullOpto = 1 //h for Opto filter, 1 for No Opto filter
 		
 	//Add more data to ROIData
 		InsertPoints/M=1/V=(nan) 0,5, ROIDataLoco, ROIDataNoLoco

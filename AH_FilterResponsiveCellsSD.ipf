@@ -7,14 +7,14 @@
 //Stimulus period is exactly the defined by timewave.
 //baseline period is the ISI removing the first 4 seconds after No Opto presentation (start of trial).
 //baseline period defined after the No Opto Stimulus (2 in the trial).
-//Filters the traces with Avg during Stimulus > Avg baseline + 3*SD baseline, both in Opto and No Opto.
+//Filters the traces with Avg during Stimulus > Avg baseline + 3*SD baseline, in No Opto.
 
 
 function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
 
 variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
 variable Delay = 0.5
-Variable FilterOn = 1		//0 to remove the SD filter temporarily
+Variable FilterOn = 0		//0 to remove the SD filter temporarily
 
 variable i, j
 variable delta=DimDelta(QA, 0) 
@@ -116,7 +116,7 @@ for (j=0; j<nROI; j+=1)
 	AVGTrial_QA = AVGTrial_QA2
 	
 	//Eliminate no responsive cells.
-	if (StimAvg <= baseStDev*StDevFactor+baseAvg && OptoAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1)
+	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1) //&& OptoAvg <= baseStDev*StDevFactor+baseAvg
 		AVGTrial_QA[][j+1]= nan
 		nullROI+=1
 	endif
@@ -284,7 +284,7 @@ END
 //Altered by LL 15/4/2019.  The significance of a given correlation value is now calcualted from the actual distribution of correlation values
 //rather than using Rozans assumption that the distrbutioin is flat 
 //||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||//
-Function Correlation_linear(wave Loco, wave QA)
+Function Correlation_linear(wave Loco, wave QA, wave NoOptoQA)
 
 
 duplicate/o QA, All
@@ -300,9 +300,9 @@ make/FREE/o/n=(dimsize(All,1)) List_Corr_LOCO_CCvalues
 make/FREE/o/n=(dimsize(All,1)) List_Corr_LOCO_Pvalues
 
 
-Make/FREE/o/n=0 ROI_list_Corr_NS
-Make/FREE/o/n=0 ROI_list_Corr_pos
-Make/FREE/o/n=0 ROI_list_Corr_neg
+Make/o/n=0 ROI_list_Corr_NS
+Make/o/n=0 ROI_list_Corr_pos
+Make/o/n=0 ROI_list_Corr_neg
 
 variable LenAll=dimsize(All,0)
 variable deltat=dimdelta(All,0)
@@ -312,7 +312,7 @@ variable LenROIs=dimsize(All,1)
 
 
 FOR (i=0;i<LenROIs;i+=1)
-	duplicate/FREE/o/r=[][i] All temp1
+	duplicate/FREE/o/r=[][i] NoOptoQA temp1
 	StatsLinearCorrelationTest/ALPH=0.05/Q Loco, temp1
 	wave W_StatsLinearCorrelationTest
 	List_Corr_LOCO_CCvalues[i]=W_StatsLinearCorrelationTest[1] // 1 for Pearson
@@ -335,6 +335,7 @@ ENDFOR
 
 //make the traces flat (=1) so that is not picked by the responsive filter later on.
 	variable j,k, ROINegNum = dimsize(ROI_list_Corr_neg,0), ROINSNum = dimsize(ROI_list_Corr_NS,0)
+	variable ROIPosNum = dimsize(ROI_list_Corr_pos,0)
 	
 	for(j=0;j<ROINegNum;j+=1)
 		variable thisROI = ROI_List_Corr_neg[j]
