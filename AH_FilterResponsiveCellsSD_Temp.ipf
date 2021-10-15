@@ -1,0 +1,359 @@
+﻿#pragma TextEncoding = "UTF-8"
+#pragma rtGlobals=3		// Use modern global access method and strict wave access.
+
+//Filters for responsive cells during No Opto stimulus
+//No Opto preceeds Opto as described by NoOptoIni and OptoIni variables
+//Averages QAs across trials separately Opto and NoOpto.
+//Stimulus period is exactly the defined by timewave.
+//baseline period is the ISI removing the first 4 seconds after No Opto presentation (start of trial).
+//baseline period defined after the No Opto Stimulus (2 in the trial).
+//Filters the traces with Avg during Stimulus > Avg baseline + 3*SD baseline, in No Opto.
+
+
+function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
+
+variable NumTimexCond = 2, NoOptoIni = 2, OptoIni = 0
+variable Delay = 0.5
+Variable FilterOn = 1		//0 to remove the SD filter temporarily
+
+variable i, j
+variable delta=DimDelta(QA, 0) 
+variable nStimO0 = dimsize(timexO0,0)
+variable nStimO1 = dimsize(timexO1,0)
+variable nROI = dimsize(QA,1)
+String wavename = NameofWave(QA)
+duplicate/o QA, QA_Fil
+
+wave QAROI
+variable trialsize =dimsize(avg_time,0)
+
+if (nROI==0)
+	nROI=1
+endif
+
+times(avg_time)
+wave timex0
+
+variable startAvg = x2pnt(QA, timex0[0]-prepostStim)	
+variable stopAvg = x2pnt(QA, timex0[1]+prepostStim) 
+duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
+duplicate/o/free AVG_QAO0, AVG_QAO1
+variable condsize = dimsize(AVG_QAO1,0)
+//Correct for timex inconsistencies
+if(condsize != trialsize/2 )
+	Redimension/N=(condsize-1) AVG_QAO1
+endif
+
+wave AVGTrial_QA, AVGTrial_QA2
+make/o/n=(trialsize) AVGTrial_QA
+setscale/P x,0,delta, AVGTrial_QA
+Variable/g nullROI = 0
+for (j=0; j<nROI; j+=1)
+	duplicate/o/R=[][j] QA QAROI
+	AVG_QAO0=0
+	AVG_QAO1=0
+
+//Trial average in Opto and NoOpto and joining both in the average
+//NoOpto = O0
+	for (i=0; i<nStimO0; i+=NumTimexCond)
+		//Cut trials
+		variable start = x2pnt(QAROI, timexO0[i]-prepostStim)	
+		variable stop = x2pnt(QAROI, timexO0[i+(NumTimexCond-1)]+prepostStim) 
+		duplicate/o/R=[start, stop][] QAROI tempQA
+		setscale/P x,0,delta, tempQA
+		AVG_QAO0 += tempQA[p]
+	endfor
+	AVG_QAO0 /=(nStimO0/2)
+	setscale/P x,0,delta, AVG_QAO0
+	
+//Opto = O1
+	for (i=0; i<nStimO1; i+=NumTimexCond)
+		//Cut trials
+		start = x2pnt(QAROI, timexO1[i]-prepostStim)	
+		stop = x2pnt(QAROI, timexO1[i+(NumTimexCond-1)]+prepostStim) 
+		duplicate/o/R=[start, stop][] QAROI tempQA
+		setscale/P x,0,delta, tempQA
+		AVG_QAO1 += tempQA[p]
+	endfor
+	AVG_QAO1 /=(nStimO1/2)
+	setscale/P x,0,delta, AVG_QAO1
+	
+	if( NoOptoIni < OptoIni)
+		concatenate/o/np=0 {AVG_QAO0,AVG_QAO1}, AVG_QA
+	elseif (NoOptoIni > OptoIni)
+		concatenate/o/np=0 {AVG_QAO1, AVG_QAO0}, AVG_QA
+	endif
+	
+//Measure STDev in No Opto bit
+	variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(PrepostStim-4))
+	variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
+	variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
+	variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1]+Delay)
+
+//Measure STDev in Opto bit
+	variable startOpto = x2pnt(AVG_QA, timex0[OptoIni]+Delay)
+	variable stopOpto = x2pnt(AVG_QA, timex0[OptoIni+1]+Delay)
+
+	
+	
+	wavestats/Q/r=[startbase, stopbase] AVG_QA
+	variable baseStDev= V_sdev
+	variable baseAvg = V_avg
+	wavestats/Q/r=[startStim, stopStim] AVG_QA
+	variable StimStDev= V_sdev
+	variable StimAvg = V_Avg
+	wavestats/Q/r=[startOpto, stopOpto] AVG_QA
+	variable OptoStDev= V_sdev
+	variable OptoAvg = V_avg
+	
+
+	
+	Variable StDevFactor = 3
+	
+	//Concatenate all ROIs
+	Concatenate/o/np=1 {AVGTrial_QA, AVG_QA} , AVGTrial_QA2
+	variable ROIgrowsize = dimsize(AVGTrial_QA2,1)
+	make/o/n=(trialsize,ROIgrowsize) AVGTrial_QA
+	AVGTrial_QA = AVGTrial_QA2
+	
+	//Eliminate no responsive cells.
+	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1) //&& OptoAvg <= baseStDev*StDevFactor+baseAvg
+		AVGTrial_QA[][j+1]= nan
+		QA_Fil[][j+1]= NaN
+		nullROI+=1
+	endif
+endfor
+
+DeletePoints/M=1 0,1, AVGTrial_QA
+setscale/P x,0,delta, AVGTrial_QA
+
+Killwaves AVGTrial_QA2, AVG_QA, QAROI, timex0
+
+END
+
+//This function calculates initial amplitude, final amplitude (Average and Maximum) and AI.
+//Input: Loco and No Loco QA trial averages and timewave of one trial.
+//Initial amplitude measured during 2 seconds starting 0.5 seconds after onset of stimulus.
+//Final amplitude measured during 2 seconds starting 1.5 seconds before offset of stimulus.
+//AI=(Initial Amp- Final Amp)/(Initial Amp + Final Amp)
+//Done in Opto and No Opto, and for Loco and No Loco waves.
+//Output= two waves (Loco and No Loco) with all the variables: ROIData.
+
+function CalculateAmplitudeANDAI (AVG_QALoco, AVG_QANoLoco, avg_time)
+	
+	wave AVG_QALoco
+	wave AVG_QANoLoco
+	wave avg_time
+	times(avg_time)
+	wave timex0
+	Rename timex0, timexAvg
+	wave timexAvg
+	variable delta =dimdelta(avg_time,0)
+	variable i,j
+	
+	//Trial variables
+	variable Delay = 0.5, AmpWindow = 2
+	variable PrePostStimulus = 5
+	variable NumTimexTrial = 4, OptoTimexIni = 0, NoOptoTimexIni = 2
+	
+//Loops Loco/NoLoco Opto/NoOpto
+	Make/O/N=2/T ConditionList ={Nameofwave(AVG_QALoco), NameofWave(AVG_QANoLoco)}
+	Make/O/N=2/T ConditionList2 ={"Loco", "NoLoco"}
+	Variable ConditionListLength= dimsize(ConditionList, 0)
+	
+for (i=0; i<ConditionListLength; i+=1)
+	String AVG_QAString = ConditionList[i]
+	String ROIDataString = "ROIData" + ConditionList2[i]
+	String nullROIString = "nullROIAI" + ConditionList2[i]
+	wave AVG_QA
+	duplicate/o $AVG_QAString, AVG_QA
+	setscale/P x,0,delta, AVG_QA
+	variable nROI = dimsize(AVG_QA,1)
+	make/o/d/n=(nROI,11) ROIData
+	variable nullROIAI=0
+
+	for (j=0; j<nROI; j+=1)	
+	
+			duplicate/o/R=[][j] AVG_QA temp_stim
+			Variable temp_stimAvg = mean(temp_stim)
+			
+			if (numtype(temp_stimAvg)!=2)
+//Calculate SD in initial ISI
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni]-(Prepoststimulus-1), timexAvg[NoOptoTimexIni]) temp_stim
+				Variable SDBase = V_sdev
+//Opto
+
+	//Calculate Average responses
+				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni]+Delay+AmpWindow) temp_stim
+				variable AvgOpto_A = (V_avg)
+				variable MaxOpto_A = (V_max)
+				wavestats/Q/R=(timexAvg[OptoTimexIni+1]+Delay-AmpWindow, timexAvg[OptoTimexIni+1]+Delay) temp_stim
+				variable AvgOpto_B = (V_avg)
+				variable MaxOpto_B = (V_max)
+				variable AIOpto = ((AvgOpto_A-AvgOpto_B)/(AvgOpto_A+AvgOpto_B))
+
+				ROIData[j][0] = AvgOpto_A
+				ROIData[j][1] = MaxOpto_A
+				ROIData[j][2] = AvgOpto_B
+				ROIData[j][3] = MaxOpto_B
+				ROIData[j][4] = AIOpto
+				
+				SetDimLabel 1, 0, AvgIni_Opto, ROIData
+				SetDimLabel 1, 1, MaxIni_Opto, ROIData
+				SetDimLabel 1, 2, AvgFin_Opto, ROIData
+				SetDimLabel 1, 3, MaxFin_Opto, ROIData
+				SetDimLabel 1, 4, AIOpto, ROIData
+		
+//No Opto
+		
+	//Calculate Average responses
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni]+Delay+AmpWindow) temp_stim
+				variable AvgNoOpto_A = (V_avg)
+				variable MaxNoOpto_A = (V_max)
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni+1]+Delay-AmpWindow, timexAvg[NoOptoTimexIni+1]+Delay) temp_stim
+				variable AvgNoOpto_B = (V_avg)
+				variable MaxNoOpto_B = (V_max)
+				variable AINoOpto = ((AvgNoOpto_A-AvgNoOpto_B)/(AvgNoOpto_A+AvgNoOpto_B))
+
+				ROIData[j][5] = AvgNoOpto_A
+				ROIData[j][6] = MaxNoOpto_A
+				ROIData[j][7] = AvgNoOpto_B
+				ROIData[j][8] = MaxNoOpto_B
+				ROIData[j][9] = AINoOpto
+				ROIData[j][10] = SDBase
+				
+				SetDimLabel 1, 5, AvgIni_NoOpto, ROIData
+				SetDimLabel 1, 6, MaxIni_NoOpto, ROIData
+				SetDimLabel 1, 7, AvgFin_NoOpto, ROIData
+				SetDimLabel 1, 8, MaxFin_NoOpto, ROIData
+				SetDimLabel 1, 9, AI_NoOpto, ROIData
+				SetDimLabel 1, 10, SDBaseline, ROIData
+			
+	//Restrict to AI between 1 and -1
+				//if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
+					//ROIData [j][*] = NaN
+					//NullROIAI += 1
+				//endif
+				
+			else
+				ROIData [j][*] = NaN
+			endif
+			
+	endfor
+	
+	Rename ROIData, $ROIDataString
+	Variable/g $nullROIString = nullROIAI
+	Variable ROIDataAvg = mean(ROIData)
+endfor
+
+RemoveNaNsColumns(AVG_QALoco)
+wave QANoNaNs
+MatrixOp/o FOVAvg = sumRows(QANoNaNs)/numCols(QANoNaNs)
+setscale/P x,0,delta, FOVAvg
+
+killwaves/Z temp_stim, AVG_QA, timexAvg, ConditionList, ConditionList2
+	
+end
+
+//This function eliminates all the ROIs of FOVs where the Optogenetic has no effect.
+//The difference of the initial of final amplitudes must be higher than 3*SD Baseline.
+
+function FilterOptoResp(wave ROIData, wave AVGTrial_QA, wave QA_Nor_oriFil)
+
+	duplicate/o/free/r=()(0) ROIData, AvgIni_Opto
+	duplicate/o/free/r=()(2) ROIData, AvgFin_Opto
+	duplicate/o/free/r=()(5) ROIData, AvgIni_NoOpto
+	duplicate/o/free/r=()(7) ROIData, AvgFin_NoOpto
+	duplicate/o/free/r=()(10) ROIData, SDBas
+	
+	variable nROI = dimsize(ROIData,0)
+	variable i
+	variable/g h=0
+	Variable StDevFactor = 3
+	for(i=0;i<nROI;i+=1)
+		variable AvgIni_Dif = abs(AvgIni_Opto[i][0]-AvgIni_NoOpto[i][0])
+		variable AvgFin_Dif = abs(AvgFin_Opto[i][0]-AvgFin_NoOpto[i][0])
+		variable SDBasROI = SDBas[i][0]
+		
+		if(AvgIni_Dif >= StDevFactor*SDBasROI || AvgFin_Dif >= StDevFactor*SDBasROI)
+		
+			h=1
+			
+		elseif(i == nROI-1 && h == 0)
+			AVGTrial_QA[][]= nan
+			QA_Nor_oriFil[][]= nan
+			ROIData[][] = nan
+		endif
+	endfor
+END
+
+//||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||//
+//Altered by LL 15/4/2019.  The significance of a given correlation value is now calcualted from the actual distribution of correlation values
+//rather than using Rozans assumption that the distrbutioin is flat 
+//||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||//
+Function Correlation_linear(wave Loco, wave QA, wave NoOptoQA)
+
+
+duplicate/o QA, All
+
+variable sigpvalue = 0.02
+variable i
+
+
+variable Hz = 1/dimdelta(All, 0)
+
+
+make/FREE/o/n=(dimsize(All,1)) List_Corr_LOCO_CCvalues
+make/FREE/o/n=(dimsize(All,1)) List_Corr_LOCO_Pvalues
+
+
+Make/o/n=0 ROI_list_Corr_NS
+Make/o/n=0 ROI_list_Corr_pos
+Make/o/n=0 ROI_list_Corr_neg
+
+variable LenAll=dimsize(All,0)
+variable deltat=dimdelta(All,0)
+variable LenROIs=dimsize(All,1)
+
+// Big Loop through all ROIs
+
+
+FOR (i=0;i<LenROIs;i+=1)
+	duplicate/FREE/o/r=[][i] NoOptoQA temp1
+	StatsLinearCorrelationTest/ALPH=0.05/Q Loco, temp1
+	wave W_StatsLinearCorrelationTest
+	List_Corr_LOCO_CCvalues[i]=W_StatsLinearCorrelationTest[1] // 1 for Pearson
+	List_Corr_LOCO_Pvalues[i]=W_StatsLinearCorrelationTest[7]  //p value	
+ENDFOR
+
+// Devide the ROIs in significantly positively or negatively correlated with locomotion, or not significant
+FOR (i=0;i<LenROIs;i+=1)
+	if ((List_Corr_LOCO_Pvalues[i] > sigpvalue) && (List_Corr_LOCO_Pvalues[i] < (1-sigpvalue)))
+			InsertPoints/M=0 (dimsize(ROI_list_Corr_NS,0)),1, ROI_list_Corr_NS
+			ROI_list_Corr_NS[dimsize(ROI_list_Corr_NS,0)-1]=i
+	elseif ((List_Corr_LOCO_Pvalues[i] < sigpvalue) && List_Corr_LOCO_CCvalues[i]>=0)
+			InsertPoints/M=0 (dimsize(ROI_list_Corr_pos,0)),1, ROI_list_Corr_pos
+			ROI_list_Corr_pos[dimsize(ROI_list_Corr_pos,0)-1]=i
+	elseif ( (List_Corr_LOCO_Pvalues[i]< sigpvalue) && List_Corr_LOCO_CCvalues[i]<0)
+			InsertPoints/M=0 (dimsize(ROI_list_Corr_neg,0)),1, ROI_list_Corr_neg
+			ROI_list_Corr_neg[dimsize(ROI_list_Corr_neg,0)-1]=i
+	endif
+ENDFOR
+
+//make the traces flat (=1) so that is not picked by the responsive filter later on.
+	variable j,k, ROINegNum = dimsize(ROI_list_Corr_neg,0), ROINSNum = dimsize(ROI_list_Corr_NS,0)
+	variable ROIPosNum = dimsize(ROI_list_Corr_pos,0)
+	
+	for(j=0;j<ROINegNum;j+=1)
+		variable thisROI = ROI_List_Corr_Neg[j]
+		All[][thisROI] = NaN
+	endfor
+	for(k=0;k<ROINSNum;k+=1)
+		thisROI = ROI_List_Corr_NS[k]
+		All[][thisROI] = NaN
+	endfor
+
+killwaves W_StatsLinearCorrelationTest
+END
+///////////////////////////////////////////////////////////////////////////////////////////////
+///////////////////////////////////////////////////////////////////////////////////////////////

@@ -112,6 +112,7 @@ function times(timewave)
 	//string s_expNumber = "timex_"+w_ExpNumber[0]
 	//string name ="timex_"+ s_expNumber
 	findlevels/q/DEST=tim timewave 700
+
 	
 	duplicate/o tim t1, t2
 	
