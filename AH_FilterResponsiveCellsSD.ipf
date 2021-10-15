@@ -337,8 +337,8 @@ ENDFOR
 	variable j,k, ROINegNum = dimsize(ROI_list_Corr_neg,0), ROINSNum = dimsize(ROI_list_Corr_NS,0)
 	variable ROIPosNum = dimsize(ROI_list_Corr_pos,0)
 	
-	for(j=0;j<ROINegNum;j+=1)
-		variable thisROI = ROI_List_Corr_neg[j]
+	for(j=0;j<ROIPosNum;j+=1)
+		variable thisROI = ROI_List_Corr_Pos[j]
 		All[][thisROI] = NaN
 	endfor
 	for(k=0;k<ROINSNum;k+=1)

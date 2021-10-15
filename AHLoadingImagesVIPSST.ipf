@@ -153,7 +153,7 @@ Function AnalysisVIPFlip()
 
 //Kill waves
 	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
-	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All
+	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, QAO0
 	
 	killvariables/A
 end
