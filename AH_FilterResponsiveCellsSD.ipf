@@ -230,6 +230,11 @@ for (i=0; i<ConditionListLength; i+=1)
 	//Restrict to AI between 1 and -1
 				if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
 					ROIData [j][*] = NaN
+					if(i == 0)
+						AVG_QALoco[][j] = NaN
+					elseif(i == 1)
+						AVG_QANoLoco[][j] = NaN
+					endif	
 					NullROIAI += 1
 				endif
 				
