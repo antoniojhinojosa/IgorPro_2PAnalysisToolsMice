@@ -14,7 +14,7 @@ function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_tim
 
 variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
 variable Delay = 0.5
-Variable FilterOn = 0		//0 to remove the SD filter temporarily
+Variable FilterOn = 1		//0 to remove the SD filter temporarily
 
 variable i, j
 variable delta=DimDelta(QA, 0) 
@@ -342,8 +342,8 @@ ENDFOR
 	variable j,k, ROINegNum = dimsize(ROI_list_Corr_neg,0), ROINSNum = dimsize(ROI_list_Corr_NS,0)
 	variable ROIPosNum = dimsize(ROI_list_Corr_pos,0)
 	
-	for(j=0;j<ROIPosNum;j+=1)
-		variable thisROI = ROI_List_Corr_Pos[j]
+	for(j=0;j<ROINegNum;j+=1)
+		variable thisROI = ROI_List_Corr_Neg[j]
 		All[][thisROI] = NaN
 	endfor
 	for(k=0;k<ROINSNum;k+=1)
