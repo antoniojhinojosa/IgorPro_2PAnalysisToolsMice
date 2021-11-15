@@ -10,6 +10,7 @@
 //Loco trial: Avg speed > 1 cm/s Opto of Loco, No Loco trial: < 1 cm/s avg speed (Both In Opto AND No Opto).
 //Periods with mixed Loco and No Loco are replaced by NaNs.
 //Stopping 2 s is allowed.
+//NumTimexTrial = NumTimexCond when there is no Opto
 //Output: QA and timex of Loco and No Loco periods and Opto and No Opto separated.
 
 
@@ -21,13 +22,14 @@ variable nStim = dimsize(timex,0)
 variable nROI = dimsize(QA,1)
 variable ExpLength = dimsize(QA,0)
 String wavename = NameofWave(Loco)
-variable NumTimexTrial = 4
+variable NumTimexTrial = 2
+variable NumTimexCond = 2
 variable PrestimX = 10
 variable LocoPermissivity = 0.2 	//In % of stimulus length
 
 //OptoNoOpto Definition
 Variable Opto
-Variable NoOptoIni = 0, OptoIni = 2
+Variable NoOptoIni = 0, OptoIni = 0
 
 
 //Binarize Loco trace
@@ -56,8 +58,8 @@ for (Opto=0; Opto<2; Opto+=1)
 		duplicate/o/R=[start, stop] loco_bin trialLocobin
 		wavestats/q trialLocobin
 		variable sumLoco = V_sum
-		variable EndCond = Onset+2
-		variable EndTrial = Onset+3
+		variable EndCond = Onset+NumTimexCond
+		variable EndTrial = Onset+NumTimexTrial-1
 		
 			
 		//Sort QA Loco and No Loco
@@ -79,7 +81,7 @@ for (Opto=0; Opto<2; Opto+=1)
 		if (sumLoco<LocoThr)
 			QA_Loco[x2pnt(QA_Loco, start_trial),x2pnt(QA_Loco, stop_trial)][] = NaN
 			timex_Loco[Onset, EndTrial] = NaN
-		elseif(EndCond<nStim)
+		elseif(EndCond<nStim && NumTimexTrial != NumTimexCond)
 			QA_Loco[x2pnt(QA_Loco, stop_cond),x2pnt(QA_Loco, stop_trial)][] = NaN
 			timex_Loco[EndCond, EndTrial] = NaN
 			
@@ -90,7 +92,7 @@ for (Opto=0; Opto<2; Opto+=1)
 		if (sumLoco>NoLocoThr)
 			QA_noLoco[x2pnt(QA_noLoco, start_trial),x2pnt(QA_noLoco, stop_trial)][] = NaN
 			timex_NoLoco[Onset, EndTrial] = NaN
-		elseif(EndCond<nStim)
+		elseif(EndCond<nStim && NumTimexTrial != NumTimexCond)
 			QA_noLoco[x2pnt(QA_noLoco, stop_cond),x2pnt(QA_noLoco, stop_trial)][] = NaN
 			timex_NoLoco[EndCond, EndTrial] = NaN
 		endif
@@ -99,23 +101,28 @@ for (Opto=0; Opto<2; Opto+=1)
 	
 	//Rename Opto and No Opto and trim initial stimulus
 	if(Opto == 0)
-		QA_Loco[x2pnt(QA_Loco, timex[OptoIni]-PrestimX),x2pnt(QA_Loco, timex[OptoIni+1]+PrestimX)][] = NaN
-		QA_noLoco[x2pnt(QA_noLoco, timex[OptoIni]-PrestimX),x2pnt(QA_noLoco, timex[OptoIni+1]+PrestimX)][] = NaN
+		if(NumTimexTrial != NumTimexCond)
+			QA_Loco[x2pnt(QA_Loco, timex[OptoIni]-PrestimX),x2pnt(QA_Loco, timex[OptoIni+1]+PrestimX)][] = NaN
+			QA_noLoco[x2pnt(QA_noLoco, timex[OptoIni]-PrestimX),x2pnt(QA_noLoco, timex[OptoIni+1]+PrestimX)][] = NaN
+			timex_Loco[OptoIni,OptoIni+1] = NaN
+			timex_NoLoco[OptoIni,OptoIni+1] = NaN
+		endif
+		
 		duplicate/o QA_Loco, QA_L1O0
 		duplicate/o QA_NoLoco, QA_L0O0
-		timex_Loco[OptoIni,OptoIni+1] = NaN
-		timex_NoLoco[OptoIni,OptoIni+1] = NaN
 		Wavetransform ZapNaNs, timex_Loco
 		Wavetransform ZapNaNs, timex_NoLoco
 		duplicate/o timex_Loco, timex_L1O0
 		duplicate/o timex_NoLoco, timex_L0O0
 	elseif(Opto == 1)
-		QA_Loco[x2pnt(QA_Loco, timex[NoOptoIni]-PrestimX),x2pnt(QA_Loco, timex[NoOptoIni+1]+PrestimX)][] = NaN
-		QA_noLoco[x2pnt(QA_noLoco, timex[NoOptoIni]-PrestimX),x2pnt(QA_noLoco, timex[NoOptoIni+1]+PrestimX)][] = NaN
+		if(NumTimexTrial != NumTimexCond)
+			QA_Loco[x2pnt(QA_Loco, timex[NoOptoIni]-PrestimX),x2pnt(QA_Loco, timex[NoOptoIni+1]+PrestimX)][] = NaN
+			QA_noLoco[x2pnt(QA_noLoco, timex[NoOptoIni]-PrestimX),x2pnt(QA_noLoco, timex[NoOptoIni+1]+PrestimX)][] = NaN
+			timex_Loco[NoOptoIni,NoOptoIni+1] = NaN
+			timex_NoLoco[NoOptoIni,NoOptoIni+1] = NaN
+		endif
 		duplicate/o QA_Loco, QA_L1O1
 		duplicate/o QA_NoLoco, QA_L0O1
-		timex_Loco[NoOptoIni,NoOptoIni+1] = NaN
-		timex_NoLoco[NoOptoIni,NoOptoIni+1] = NaN
 		Wavetransform ZapNaNs, timex_Loco
 		Wavetransform ZapNaNs, timex_NoLoco
 		duplicate/o timex_Loco, timex_L1O1
@@ -134,7 +141,7 @@ end
 function binarizeLoco(loco)
 
 wave loco
-variable locothreshold=1 // in cm/s
+variable locothreshold= 1 // in cm/s
 
 
 // Make Boxes
