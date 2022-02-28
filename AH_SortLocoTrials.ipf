@@ -22,14 +22,14 @@ variable nStim = dimsize(timex,0)
 variable nROI = dimsize(QA,1)
 variable ExpLength = dimsize(QA,0)
 String wavename = NameofWave(Loco)
-variable NumTimexTrial = 2
+variable NumTimexTrial = 4
 variable NumTimexCond = 2
 variable PrestimX = 10
 variable LocoPermissivity = 0.2 	//In % of stimulus length
 
 //OptoNoOpto Definition
 Variable Opto
-Variable NoOptoIni = 0, OptoIni = 0
+Variable NoOptoIni = 0, OptoIni = 2
 
 
 //Binarize Loco trace
@@ -141,7 +141,7 @@ end
 function binarizeLoco(loco)
 
 wave loco
-variable locothreshold= 1 // in cm/s
+variable locothreshold= 5 // in cm/s
 
 
 // Make Boxes

@@ -5,12 +5,13 @@
 
 Function LoadingSuite2P()
 	//Find FOV folders in root path
-	String pathroot = "C:Data:Nazario:20210924"
+	String pathroot = "C:Data:Serafina:20220202"
 	newpath/o S_path, pathroot
 	String Directories = IndexedDir(S_path, -1, 0)
 	wave/t WaveFOV = ListToTextWave(Directories, ";")
 	Variable NumFields = dimsize(WaveFOV, 0)
 	Variable i
+	string expcode = "ori"
 	string filename, pathstr, RegPlaneStr, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr
 
 	for (i=0;i<NumFields;i+=1)
@@ -20,9 +21,9 @@ Function LoadingSuite2P()
 		pathstr= pathroot + ":" + FOVIndex
 		Variable FOVIndex2 = str2num(FOVIndex)
 		if (FOVIndex2 < 10)
-			filename = "ori_0000"
+			filename = expcode + "_0000"
 		elseif (FOVIndex2 >= 10)
-			filename = "ori_000"
+			filename = expcode + "_000"
 		endif
 
 		RegPlaneStr= filename + FOVIndex + "_Ch1_nr.tif"
@@ -32,13 +33,13 @@ Function LoadingSuite2P()
 	//Load ROIs
 		pathROIMask = pathstr + ":Suite2P_out.mat"
 		MLLoadWave/Q/O/M=2/Y=4/E/V/S pathROIMask
-		string ROIMask= "ROIMask_ori" + FOVIndex
+		string ROIMask= "ROIMask_" + expcode + FOVIndex
 		Rename ROIWave, $ROIMask
 
 	//Calculate DFF0
 		RegPlaneStr= filename + FOVIndex + "_Ch1_nr"
 		DFF0($ROIMask, $RegPlaneStr)
-		DFF0Str2= "QA_Nor_ori" + FOVIndex
+		DFF0Str2= "QA_Nor_" + expcode + FOVIndex
 		DFF0Str1= filename + FOVIndex + "_Ch1_nr_DFF0"
 		Rename $DFF0Str1, $DFF0Str2
 		String USWave1 = filename + FOVIndex + "_Ch1_nr"			//Waves I don´t use
@@ -51,7 +52,7 @@ Function LoadingSuite2P()
 		average($LocoChStr)
 		wave Ch3Loco_AvUni
 		Locotocm_s(Ch3Loco_AvUni) //Transform Loco from intensity values to cm/s
-		LocoStr= "Loco_ori" + FOVIndex
+		LocoStr= "Loco_" + expcode + FOVIndex
 		Rename Ch3Loco_AvUni, $LocoStr
 
 	//SetScale

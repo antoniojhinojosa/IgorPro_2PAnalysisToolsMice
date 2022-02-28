@@ -29,10 +29,10 @@ Function AnalysisVIPFlip()
 		wave timewave_ori
 		wave timex_ori
 //Filter stimulus correlation
-		removeOpto2($DFF0Str2, timex_ori,timewave_ori)
-		wave timewaveO0
-		wave QAO0
-		Correlation_linear(timewaveO0, $DFF0Str2, QAO0)
+		//removeOpto2($DFF0Str2, timex_ori,timewave_ori)
+		//wave timewaveO0
+		//wave QAO0
+		Correlation_linear(timewave_ori, $DFF0Str2, $DFF0Str2)
 		wave All
 //Sort Loco and no Loco trials
 		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
@@ -58,7 +58,7 @@ Function AnalysisVIPFlip()
 //Calculate Avg_time
 		variable prepostStim = 10
 		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time
-	
+		//avg_time remove offset start
 		
 
 //Filter Responsive ROIs and calculate average of trials
@@ -154,6 +154,6 @@ Function AnalysisVIPFlip()
 //Kill waves
 	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
 	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, QAO0
-	
+	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos
 	killvariables/A
 end

@@ -13,7 +13,7 @@
 function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
 
 variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
-variable Delay = 0.5
+variable Delay = 0
 Variable FilterOn = 1		//0 to remove the SD filter temporarily
 
 variable i, j
@@ -150,7 +150,7 @@ function CalculateAmplitudeANDAI (AVG_QALoco, AVG_QANoLoco, avg_time)
 	variable i,j
 	
 	//Trial variables
-	variable Delay = 0.5, AmpWindow = 2
+	variable Delay = 0, AmpWindow = 2
 	variable PrePostStimulus = 10
 	variable NumTimexTrial = 4, OptoTimexIni = 2, NoOptoTimexIni = 0
 	
@@ -167,7 +167,7 @@ for (i=0; i<ConditionListLength; i+=1)
 	duplicate/o $AVG_QAString, AVG_QA
 	setscale/P x,0,delta, AVG_QA
 	variable nROI = dimsize(AVG_QA,1)
-	make/o/d/n=(nROI,11) ROIData
+	make/o/d/n=(nROI,13) ROIData
 	variable nullROIAI=0
 
 	for (j=0; j<nROI; j+=1)	
@@ -189,19 +189,24 @@ for (i=0; i<ConditionListLength; i+=1)
 				variable AvgOpto_B = (V_avg)
 				variable MaxOpto_B = (V_max)
 				variable AIOpto = ((AvgOpto_A-AvgOpto_B)/(AvgOpto_A+AvgOpto_B))
+				//Peak response
+				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni+1]+Delay) temp_stim
+				variable PeakOpto = (V_max)
+				
 
 				ROIData[j][0] = AvgOpto_A
 				ROIData[j][1] = MaxOpto_A
 				ROIData[j][2] = AvgOpto_B
 				ROIData[j][3] = MaxOpto_B
-				ROIData[j][4] = AIOpto
+				ROIData[j][4] = PeakOpto
+				ROIData[j][5] = AIOpto
 				
 				SetDimLabel 1, 0, AvgIni_Opto, ROIData
 				SetDimLabel 1, 1, MaxIni_Opto, ROIData
 				SetDimLabel 1, 2, AvgFin_Opto, ROIData
 				SetDimLabel 1, 3, MaxFin_Opto, ROIData
-				SetDimLabel 1, 4, AIOpto, ROIData
-		
+				SetDimLabel 1, 4, PeakAmp_Opto, ROIData
+				SetDimLabel 1, 5, AIOpto, ROIData
 //No Opto
 		
 	//Calculate Average responses
@@ -212,20 +217,26 @@ for (i=0; i<ConditionListLength; i+=1)
 				variable AvgNoOpto_B = (V_avg)
 				variable MaxNoOpto_B = (V_max)
 				variable AINoOpto = ((AvgNoOpto_A-AvgNoOpto_B)/(AvgNoOpto_A+AvgNoOpto_B))
-
-				ROIData[j][5] = AvgNoOpto_A
-				ROIData[j][6] = MaxNoOpto_A
-				ROIData[j][7] = AvgNoOpto_B
-				ROIData[j][8] = MaxNoOpto_B
-				ROIData[j][9] = AINoOpto
-				ROIData[j][10] = SDBase
+				//Peak response
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni+1]+Delay) temp_stim
+				variable PeakNoOpto = (V_max)
 				
-				SetDimLabel 1, 5, AvgIni_NoOpto, ROIData
-				SetDimLabel 1, 6, MaxIni_NoOpto, ROIData
-				SetDimLabel 1, 7, AvgFin_NoOpto, ROIData
-				SetDimLabel 1, 8, MaxFin_NoOpto, ROIData
-				SetDimLabel 1, 9, AI_NoOpto, ROIData
-				SetDimLabel 1, 10, SDBaseline, ROIData
+
+				ROIData[j][6] = AvgNoOpto_A
+				ROIData[j][7] = MaxNoOpto_A
+				ROIData[j][8] = AvgNoOpto_B
+				ROIData[j][9] = MaxNoOpto_B
+				ROIData[j][10] = PeakNoOpto
+				ROIData[j][11] = AINoOpto
+				ROIData[j][12] = SDBase
+				
+				SetDimLabel 1, 6, AvgIni_NoOpto, ROIData
+				SetDimLabel 1, 7, MaxIni_NoOpto, ROIData
+				SetDimLabel 1, 8, AvgFin_NoOpto, ROIData
+				SetDimLabel 1, 9, MaxFin_NoOpto, ROIData
+				SetDimLabel 1, 10, PeakAmp_NoOpto, ROIData
+				SetDimLabel 1, 11, AI_NoOpto, ROIData
+				SetDimLabel 1, 12, SDBaseline, ROIData
 			
 	//Restrict to AI between 1 and -1
 				if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
@@ -240,6 +251,11 @@ for (i=0; i<ConditionListLength; i+=1)
 				
 			else
 				ROIData [j][*] = NaN
+				if(i == 0)
+					AVG_QALoco[][j] = NaN
+				elseif(i == 1)
+					AVG_QANoLoco[][j] = NaN
+				endif	
 			endif
 			
 	endfor
@@ -260,9 +276,9 @@ function FilterOptoResp(wave ROIData, wave AVGTrial_QA, wave QA_Nor_oriFil)
 
 	duplicate/o/free/r=()(0) ROIData, AvgIni_Opto
 	duplicate/o/free/r=()(2) ROIData, AvgFin_Opto
-	duplicate/o/free/r=()(5) ROIData, AvgIni_NoOpto
-	duplicate/o/free/r=()(7) ROIData, AvgFin_NoOpto
-	duplicate/o/free/r=()(10) ROIData, SDBas
+	duplicate/o/free/r=()(6) ROIData, AvgIni_NoOpto
+	duplicate/o/free/r=()(8) ROIData, AvgFin_NoOpto
+	duplicate/o/free/r=()(12) ROIData, SDBas
 	
 	variable nROI = dimsize(ROIData,0)
 	variable i
