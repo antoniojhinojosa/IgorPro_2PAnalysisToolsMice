@@ -8,12 +8,13 @@
 //baseline period is the ISI removing the first 4 seconds after No Opto presentation (start of trial).
 //baseline period defined after the No Opto Stimulus (2 in the trial).
 //Filters the traces with Avg during Stimulus > Avg baseline + 3*SD baseline, in No Opto.
+//A 0.5 s delay is added when considering the initial response. 
 
 
 function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
 
 variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
-variable Delay = 0
+variable Delay = 0.5
 Variable FilterOn = 1		//0 to remove the SD filter temporarily
 
 variable i, j
@@ -87,11 +88,11 @@ for (j=0; j<nROI; j+=1)
 	variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(PrepostStim-4))
 	variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
 	variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
-	variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1]+Delay)
+	variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1])
 
 //Measure STDev in Opto bit
 	variable startOpto = x2pnt(AVG_QA, timex0[OptoIni]+Delay)
-	variable stopOpto = x2pnt(AVG_QA, timex0[OptoIni+1]+Delay)
+	variable stopOpto = x2pnt(AVG_QA, timex0[OptoIni+1])
 
 	
 	
@@ -150,7 +151,7 @@ function CalculateAmplitudeANDAI (AVG_QALoco, AVG_QANoLoco, avg_time)
 	variable i,j
 	
 	//Trial variables
-	variable Delay = 0, AmpWindow = 2
+	variable Delay = 0.5, AmpWindow = 2
 	variable PrePostStimulus = 10
 	variable NumTimexTrial = 4, OptoTimexIni = 2, NoOptoTimexIni = 0
 	
@@ -185,12 +186,12 @@ for (i=0; i<ConditionListLength; i+=1)
 				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni]+Delay+AmpWindow) temp_stim
 				variable AvgOpto_A = (V_avg)
 				variable MaxOpto_A = (V_max)
-				wavestats/Q/R=(timexAvg[OptoTimexIni+1]+Delay-AmpWindow, timexAvg[OptoTimexIni+1]+Delay) temp_stim
+				wavestats/Q/R=(timexAvg[OptoTimexIni+1]-AmpWindow, timexAvg[OptoTimexIni+1]) temp_stim
 				variable AvgOpto_B = (V_avg)
 				variable MaxOpto_B = (V_max)
 				variable AIOpto = ((AvgOpto_A-AvgOpto_B)/(AvgOpto_A+AvgOpto_B))
 				//Peak response
-				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni+1]+Delay) temp_stim
+				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni+1]) temp_stim
 				variable PeakOpto = (V_max)
 				
 
@@ -213,12 +214,12 @@ for (i=0; i<ConditionListLength; i+=1)
 				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni]+Delay+AmpWindow) temp_stim
 				variable AvgNoOpto_A = (V_avg)
 				variable MaxNoOpto_A = (V_max)
-				wavestats/Q/R=(timexAvg[NoOptoTimexIni+1]+Delay-AmpWindow, timexAvg[NoOptoTimexIni+1]+Delay) temp_stim
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni+1]-AmpWindow, timexAvg[NoOptoTimexIni+1]) temp_stim
 				variable AvgNoOpto_B = (V_avg)
 				variable MaxNoOpto_B = (V_max)
 				variable AINoOpto = ((AvgNoOpto_A-AvgNoOpto_B)/(AvgNoOpto_A+AvgNoOpto_B))
 				//Peak response
-				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni+1]+Delay) temp_stim
+				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni+1]) temp_stim
 				variable PeakNoOpto = (V_max)
 				
 
