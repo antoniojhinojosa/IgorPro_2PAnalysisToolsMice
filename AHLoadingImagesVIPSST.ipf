@@ -14,6 +14,8 @@ Function AnalysisVIPFlip()
 	//Load experiments preprocessed with Suite2P
 	//LoadingSuite2P()
 	
+	variable optoonoff = 1			//1 if there is Opto condition, 0 if there isn't
+	
 	variable i, j
 	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
 	wave/t WaveFOV = ListToTextWave(ListofFOV, ";")
@@ -29,10 +31,15 @@ Function AnalysisVIPFlip()
 		wave timewave_ori
 		wave timex_ori
 //Filter stimulus correlation
-		//removeOpto2($DFF0Str2, timex_ori,timewave_ori)
-		//wave timewaveO0
-		//wave QAO0
-		Correlation_linear(timewave_ori, $DFF0Str2, $DFF0Str2)
+		if(optoonoff == 1)
+			removeOpto2($DFF0Str2, timex_ori,timewave_ori)
+			wave timewaveO0
+			wave QAO0
+			Correlation_linear(timewaveO0, $DFF0Str2, QAO0)
+		elseif(optoonoff == 0)
+			Correlation_linear(timewave_ori, $DFF0Str2, $DFF0Str2)
+		endif	
+		
 		wave All
 //Sort Loco and no Loco trials
 		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
