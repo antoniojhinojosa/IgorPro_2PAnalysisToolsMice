@@ -15,7 +15,7 @@ function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_tim
 
 variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
 variable Delay = 0.5
-Variable FilterOn = 1		//0 to remove the SD filter temporarily
+Variable FilterOn = 0		//0 to remove the SD filter temporarily
 
 variable i, j
 variable delta=DimDelta(QA, 0) 
@@ -151,7 +151,7 @@ function CalculateAmplitudeANDAI (AVG_QALoco, AVG_QANoLoco, avg_time)
 	variable i,j
 	
 	//Trial variables
-	variable Delay = 0.5, AmpWindow = 2
+	variable Delay = 0.5, AmpWindow = 1
 	variable PrePostStimulus = 10
 	variable NumTimexTrial = 4, OptoTimexIni = 2, NoOptoTimexIni = 0
 	
@@ -190,23 +190,23 @@ for (i=0; i<ConditionListLength; i+=1)
 				variable AvgOpto_B = (V_avg)
 				variable MaxOpto_B = (V_max)
 				variable AIOpto = ((AvgOpto_A-AvgOpto_B)/(AvgOpto_A+AvgOpto_B))
-				//Peak response
+				//Average response in 10s
 				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni+1]) temp_stim
-				variable PeakOpto = (V_max)
+				variable Avg10Opto = (V_avg)
 				
 
 				ROIData[j][0] = AvgOpto_A
 				ROIData[j][1] = MaxOpto_A
 				ROIData[j][2] = AvgOpto_B
 				ROIData[j][3] = MaxOpto_B
-				ROIData[j][4] = PeakOpto
+				ROIData[j][4] = Avg10Opto
 				ROIData[j][5] = AIOpto
 				
 				SetDimLabel 1, 0, AvgIni_Opto, ROIData
 				SetDimLabel 1, 1, MaxIni_Opto, ROIData
 				SetDimLabel 1, 2, AvgFin_Opto, ROIData
 				SetDimLabel 1, 3, MaxFin_Opto, ROIData
-				SetDimLabel 1, 4, PeakAmp_Opto, ROIData
+				SetDimLabel 1, 4, AvgAmp_Opto, ROIData
 				SetDimLabel 1, 5, AIOpto, ROIData
 //No Opto
 		
@@ -220,14 +220,14 @@ for (i=0; i<ConditionListLength; i+=1)
 				variable AINoOpto = ((AvgNoOpto_A-AvgNoOpto_B)/(AvgNoOpto_A+AvgNoOpto_B))
 				//Peak response
 				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni+1]) temp_stim
-				variable PeakNoOpto = (V_max)
+				variable Avg10NoOpto = (V_avg)
 				
 
 				ROIData[j][6] = AvgNoOpto_A
 				ROIData[j][7] = MaxNoOpto_A
 				ROIData[j][8] = AvgNoOpto_B
 				ROIData[j][9] = MaxNoOpto_B
-				ROIData[j][10] = PeakNoOpto
+				ROIData[j][10] = Avg10NoOpto
 				ROIData[j][11] = AINoOpto
 				ROIData[j][12] = SDBase
 				
@@ -235,7 +235,7 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 7, MaxIni_NoOpto, ROIData
 				SetDimLabel 1, 8, AvgFin_NoOpto, ROIData
 				SetDimLabel 1, 9, MaxFin_NoOpto, ROIData
-				SetDimLabel 1, 10, PeakAmp_NoOpto, ROIData
+				SetDimLabel 1, 10, AvgAmp_NoOpto, ROIData
 				SetDimLabel 1, 11, AI_NoOpto, ROIData
 				SetDimLabel 1, 12, SDBaseline, ROIData
 			
