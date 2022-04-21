@@ -29,7 +29,7 @@ variable LocoPermissivity = 0.2 	//In % of stimulus length
 
 //OptoNoOpto Definition
 Variable Opto
-Variable NoOptoIni = 0, OptoIni = 2
+Variable NoOptoIni = 2, OptoIni = 0
 
 
 //Binarize Loco trace
@@ -141,7 +141,7 @@ end
 function binarizeLoco(loco)
 
 wave loco
-variable locothreshold= 5 // in cm/s
+variable locothreshold= 3 // in cm/s
 
 
 // Make Boxes

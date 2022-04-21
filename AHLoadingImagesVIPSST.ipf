@@ -5,7 +5,7 @@
 //Input: Loco trace, QA, timewave, timex and ExpConditions. They must be loaded before hand
 //or use LoadingSuite2P function.
 //1. Traces are divided in Locomotion and no Locomotion periods and Opto No Opto separated.
-//2. Not responsive cells during No Opto and Opto periods are removed.
+//2. Not responsive cells during No Opto periods are removed.
 //3. Amplitudes and adaptive index are calculated and placed in ROIData.
 //Output: 	Trial averages (QA and timewave, Loco and No Loco), timex and timewave (Loco and No Loco)
 			//ROIData (Loco and No Loco)
@@ -15,6 +15,7 @@ Function AnalysisVIPFlip()
 	//LoadingSuite2P()
 	
 	variable optoonoff = 1			//1 if there is Opto condition, 0 if there isn't
+	variable CorrectBaseline = 0
 	
 	variable i, j
 	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
@@ -63,9 +64,8 @@ Function AnalysisVIPFlip()
 		Rename timex_L1O1, $timexL1O1
 	
 //Calculate Avg_time
-		variable prepostStim = 10
+		variable prepostStim = 5
 		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time
-		//avg_time remove offset start
 		
 
 //Filter Responsive ROIs and calculate average of trials
@@ -80,6 +80,10 @@ Function AnalysisVIPFlip()
 		Variable nullROILoco = nullROI
 		if(nullROILoco < nROI && exists("AvgTrial_QA") == 1)
 			Rename AVGTrial_QA, $QA_Nor_AvgLoco
+			//Correct baseline if necesary
+			if(CorrectBaseline == 1)
+				RecalculateBaseline($QA_Nor_AvgLoco, avg_time)
+			endif
 		endif
 		
 	//No Loco
@@ -92,6 +96,10 @@ Function AnalysisVIPFlip()
 		Variable nullROINoLoco = nullROI
 		if(nullROINoLoco < nROI && exists("AvgTrial_QA") == 1)
 			Rename AVGTrial_QA, $QA_Nor_AvgNoLoco
+			//Correct baseline if necesary
+			if(CorrectBaseline == 1)
+				RecalculateBaseline($QA_Nor_AvgLoco, avg_time)
+			endif
 		endif
 		
 	//Get Amp and AI from each ROI

@@ -13,7 +13,7 @@
 
 function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
 
-variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
+variable NumTimexCond = 2, NoOptoIni = 2, OptoIni = 0
 variable Delay = 0.5
 Variable FilterOn = 0		//0 to remove the SD filter temporarily
 
@@ -39,10 +39,7 @@ variable stopAvg = x2pnt(QA, timex0[1]+prepostStim)
 duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
 duplicate/o/free AVG_QAO0, AVG_QAO1
 variable condsize = dimsize(AVG_QAO1,0)
-//Correct for timex inconsistencies
-if(condsize != trialsize/2 )
-	Redimension/N=(condsize-1) AVG_QAO1
-endif
+
 
 wave AVGTrial_QA, AVGTrial_QA2
 make/o/n=(trialsize) AVGTrial_QA
@@ -61,6 +58,11 @@ for (j=0; j<nROI; j+=1)
 		variable stop = x2pnt(QAROI, timexO0[i+(NumTimexCond-1)]+prepostStim) 
 		duplicate/o/R=[start, stop][] QAROI tempQA
 		setscale/P x,0,delta, tempQA
+		//variable tempQsize = dimsize(tempQA,0)
+		//Correct for timex inconsistencies
+		//if(condsize != tempQsize )
+			//Redimension/N=(condsize) tempQA
+		//endif
 		AVG_QAO0 += tempQA[p]
 	endfor
 	AVG_QAO0 /=(nStimO0/2)
@@ -71,9 +73,14 @@ for (j=0; j<nROI; j+=1)
 		//Cut trials
 		start = x2pnt(QAROI, timexO1[i]-prepostStim)	
 		stop = x2pnt(QAROI, timexO1[i+(NumTimexCond-1)]+prepostStim) 
-		duplicate/o/R=[start, stop][] QAROI tempQA
-		setscale/P x,0,delta, tempQA
-		AVG_QAO1 += tempQA[p]
+		duplicate/o/R=[start, stop][] QAROI tempQA1
+		setscale/P x,0,delta, tempQA1
+		//tempQsize = dimsize(tempQA1,0)
+		//Correct for timex inconsistencies
+		//if(condsize != tempQsize)
+			//Redimension/N=(condsize) tempQA
+		//endif
+		AVG_QAO1 += tempQA1[p]
 	endfor
 	AVG_QAO1 /=(nStimO1/2)
 	setscale/P x,0,delta, AVG_QAO1
@@ -133,8 +140,9 @@ END
 //This function calculates initial amplitude, final amplitude (Average and Maximum) and AI.
 //Input: Loco and No Loco QA trial averages and timewave of one trial.
 //Initial amplitude measured during 2 seconds starting 0.5 seconds after onset of stimulus.
-//Final amplitude measured during 2 seconds starting 1.5 seconds before offset of stimulus.
+//Final amplitude measured during 2 seconds starting 2 seconds before offset of stimulus.
 //AI=(Initial Amp- Final Amp)/(Initial Amp + Final Amp)
+//Filter -1>AI<1
 //Done in Opto and No Opto, and for Loco and No Loco waves.
 //Output= two waves (Loco and No Loco) with all the variables: ROIData.
 
@@ -372,3 +380,31 @@ killwaves W_StatsLinearCorrelationTest
 END
 ///////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////
+
+
+//Recalculate the baseline in AVG_QA to make it 0
+
+Function RecalculateBaseline(wave QA_Avg, wave avg_time)
+	
+	variable QASize = dimsize(QA_Avg,0)
+	variable NumROI = dimsize(QA_Avg,1)
+	variable i
+	times(avg_time)
+	wave timex0
+
+	for(i=0;i<NumROI;i+=1)
+		
+		duplicate/o/r=[][i] QA_Avg, thisROI
+		
+		//Recalculate baseline
+		variable baseStart = x2pnt(QA_Avg, 0)
+		variable baseStop = x2pnt(QA_Avg,timex0(0))
+		
+		wavestats/q/r=[baseStart, baseStop] thisROI
+		variable BaselineMin = V_avg-V_Sem
+		QA_Avg[][i] += -BaselineMin
+	endfor
+	
+	killwaves thisROI
+	
+END
