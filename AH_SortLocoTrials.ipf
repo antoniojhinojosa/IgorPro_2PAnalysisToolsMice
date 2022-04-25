@@ -29,7 +29,7 @@ variable LocoPermissivity = 0.2 	//In % of stimulus length
 
 //OptoNoOpto Definition
 Variable Opto
-Variable NoOptoIni = 2, OptoIni = 0
+Variable NoOptoIni = 0, OptoIni = 2
 
 
 //Binarize Loco trace

@@ -13,9 +13,9 @@
 
 function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
 
-variable NumTimexCond = 2, NoOptoIni = 2, OptoIni = 0
+variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
 variable Delay = 0.5
-Variable FilterOn = 0		//0 to remove the SD filter temporarily
+Variable FilterOn = 0 	//0 to remove the SD filter temporarily
 
 variable i, j
 variable delta=DimDelta(QA, 0) 
@@ -39,7 +39,10 @@ variable stopAvg = x2pnt(QA, timex0[1]+prepostStim)
 duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
 duplicate/o/free AVG_QAO0, AVG_QAO1
 variable condsize = dimsize(AVG_QAO1,0)
-
+//Correct for timex inconsistencies
+if(condsize != trialsize/2 )
+	Redimension/N=(condsize-1) AVG_QAO1
+endif
 
 wave AVGTrial_QA, AVGTrial_QA2
 make/o/n=(trialsize) AVGTrial_QA
@@ -54,15 +57,10 @@ for (j=0; j<nROI; j+=1)
 //NoOpto = O0
 	for (i=0; i<nStimO0; i+=NumTimexCond)
 		//Cut trials
-		variable start = x2pnt(QAROI, timexO0[i]-prepostStim)	
-		variable stop = x2pnt(QAROI, timexO0[i+(NumTimexCond-1)]+prepostStim) 
+		variable start = x2pnt(QA, timexO0[i]-prepostStim)	
+		variable stop = x2pnt(QA, timexO0[i+(NumTimexCond-1)]+prepostStim) 
 		duplicate/o/R=[start, stop][] QAROI tempQA
 		setscale/P x,0,delta, tempQA
-		//variable tempQsize = dimsize(tempQA,0)
-		//Correct for timex inconsistencies
-		//if(condsize != tempQsize )
-			//Redimension/N=(condsize) tempQA
-		//endif
 		AVG_QAO0 += tempQA[p]
 	endfor
 	AVG_QAO0 /=(nStimO0/2)
@@ -76,10 +74,7 @@ for (j=0; j<nROI; j+=1)
 		duplicate/o/R=[start, stop][] QAROI tempQA1
 		setscale/P x,0,delta, tempQA1
 		//tempQsize = dimsize(tempQA1,0)
-		//Correct for timex inconsistencies
-		//if(condsize != tempQsize)
-			//Redimension/N=(condsize) tempQA
-		//endif
+
 		AVG_QAO1 += tempQA1[p]
 	endfor
 	AVG_QAO1 /=(nStimO1/2)
