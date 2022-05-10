@@ -65,9 +65,9 @@ Function AnalysisVIPFlip()
 		Rename timex_L1O1, $timexL1O1
 	
 //Calculate Avg_time
-		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time
-		//duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
-		//concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
+		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
 		variable delta = dimdelta(avg_time,0)
 		setscale/P x,0,delta, avg_time
 
@@ -166,12 +166,12 @@ Function AnalysisVIPFlip()
 		if(nullROINoLoco >= nROI)
 			Killwaves/z $QA_Nor_AvgNoLoco, $QA_Nor_FilNoLoco, $ROIDataNoLocoName
 		endif
-		killvariables nullROILoco, nullROINoLoco, nullROIAILoco, nullROIAINoLoco
+		killvariables/z nullROILoco, nullROINoLoco, nullROIAILoco, nullROIAINoLoco
 	endfor
 
 //Kill waves
 	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
-	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, QAO0//, avg_time1, avg_time2
+	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, QAO0 avg_time1, avg_time2
 	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos
 	killvariables/A
 end
