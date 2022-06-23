@@ -1,0 +1,178 @@
+﻿#pragma TextEncoding = "UTF-8"
+#pragma rtGlobals=3		// Use modern global access method and strict wave access.
+
+//This Pipeline analyses Scanimage experiments with Adaptation protocol with Optogenetics.
+//Input: Loco trace, QA, timewave, timex and ExpConditions. They must be loaded before hand
+//or use LoadingSuite2P function.
+//1. Traces are divided in Locomotion and no Locomotion periods and Opto No Opto separated.
+//2. Not responsive cells during No Opto periods are removed.
+//3. Amplitudes and adaptive index are calculated and placed in ROIData.
+//Output: 	Trial averages (QA and timewave, Loco and No Loco), timex and timewave (Loco and No Loco)
+			//ROIData (Loco and No Loco)
+
+Function AnalysisSSTChr()
+	//Load experiments preprocessed with Suite2P
+	//LoadingSuite2P()
+	
+	variable optoonoff = 1			//1 if there is Opto condition, 0 if there isn't
+	variable CorrectBaseline = 0
+	variable prepostStim = 10
+	
+	variable i, j
+	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
+	wave/t WaveFOV = ListToTextWave(ListofFOV, ";")
+	Variable NumFields = dimsize(WaveFov, 0)
+	string filename, pathstr, pathstr2, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr
+
+	
+	for (j=0;j<NumFields;j+=1)
+		String FOVName = WaveFOV[j]
+		i = str2num(FOVName[10,strlen(FOVName)])
+		DFF0Str2= "QA_Nor_ori" + num2str(i)
+		LocoStr= "Loco_ori" + num2str(i)
+		wave timewave_ori
+		wave timex_ori
+//Filter stimulus correlation
+		if(optoonoff == 1)
+			removeOpto2($DFF0Str2, timex_ori,timewave_ori)
+			wave timewaveO0
+			wave QAO0
+			Correlation_linear(timewaveO0, $DFF0Str2, QAO0)
+		elseif(optoonoff == 0)
+			Correlation_linear(timewave_ori, $DFF0Str2, $DFF0Str2)
+		endif	
+		
+		wave All
+//Sort Loco and no Loco trials
+		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
+		String QAL0O0 = "QA_Nor_L0O0_" + num2str(i)
+		String QAL0O1 = "QA_Nor_L0O1_" + num2str(i)
+		String QAL1O0 = "QA_Nor_L1O0_" + num2str(i)
+		String QAL1O1 = "QA_Nor_L1O1_" + num2str(i)
+		
+		String timexL0O0 = "timex_L0O0_" + num2str(i)
+		String timexL0O1 = "timex_L0O1_" + num2str(i)
+		String timexL1O0 = "timex_L1O0_" + num2str(i)
+		String timexL1O1 = "timex_L1O1_" + num2str(i)
+		Rename QA_L0O0, $QAL0O0
+		Rename QA_L0O1, $QAL0O1
+		Rename QA_L1O0, $QAL1O0
+		Rename QA_L1O1, $QAL1O1
+
+		Rename timex_L0O0, $timexL0O0
+		Rename timex_L0O1, $timexL0O1
+		Rename timex_L1O0, $timexL1O0
+		Rename timex_L1O1, $timexL1O1
+	
+//Calculate Avg_time
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
+		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
+		variable delta = dimdelta(avg_time,0)
+		setscale/P x,0,delta, avg_time
+
+//Filter Responsive ROIs and calculate average of trials
+	//Increase
+	variable nROI = dimsize($DFF0Str2,1)
+	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
+		AvgTrialSeparateOpto(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
+	endif
+		String QA_Nor_FilInc = "QA_Nor_FilInc" + num2str(i)
+		String QA_Nor_AvgInc = "QA_Norx2_AvgInc" + num2str(i)
+		NVAR nullROI = nullROI
+		Variable nullROIInc = nullROI
+		if(nullROIInc < nROI && exists("AvgTrial_QA_OptoInc") == 1)
+			Rename AVGTrial_QA_OptoInc, $QA_Nor_AvgInc
+			//Correct baseline if necesary
+			if(CorrectBaseline == 1)
+				RecalculateBaseline($QA_Nor_AvgInc, avg_time)
+			endif
+		endif
+		
+	//Decrease
+
+		String QA_Nor_FilDec = "QA_Nor_FilDec" + num2str(i)
+		String QA_Nor_AvgDec = "QA_Norx2_AvgDec" + num2str(i)
+		String QA_Nor_AvgNS = "QA_Norx2_AvgNS" + num2str(i)
+		NVAR nullROI = nullROI
+		Variable nullROIDec = nullROI
+		if(nullROIDec < nROI && exists("AvgTrial_QA_OptoDec") == 1)
+			Rename AVGTrial_QA_OptoDec, $QA_Nor_AvgDec
+			Rename AVGTrial_QA_OptoNS, $QA_Nor_AvgNS
+			//Correct baseline if necesary
+			if(CorrectBaseline == 1)
+				RecalculateBaseline($QA_Nor_AvgDec, avg_time)
+			endif
+		endif
+		
+	//Get Amp and AI from each ROI
+		CalculateAmplitudeANDAI ($QA_Nor_AvgInc,  $QA_Nor_AvgDec, avg_time)
+		wave ROIDataInc, ROIDataDec
+		
+	//Filter for Opto effect
+		//FilterOptoResp(ROIDataInc, $QA_Nor_AvgInc, $QA_Nor_FilDec)
+		NVAR h = h
+		Variable NullOpto = 1 //h for Opto filter, 1 for No Opto filter
+		
+	//Add more data to ROIData
+		InsertPoints/M=1/V=(nan) 0,5, ROIDataInc, ROIDataDec
+		SetDimLabel 1, 0, Date, ROIDataInc, ROIDataDec
+		SetDimLabel 1, 1, ROI, ROIDataInc, ROIDataDec
+		SetDimLabel 1, 2, LEDInt, ROIDataInc, ROIDataDec
+		SetDimLabel 1, 3, Size, ROIDataInc, ROIDataDec
+		SetDimLabel 1, 4, Contrast, ROIDataInc, ROIDataDec
+		String FolderName = GetDataFolder(0)
+		Variable Year = str2num(FolderName[1,4]), Month = str2num(FolderName[5,6]), Day = str2num(FolderName[7,8])
+		ROIDataInc[][0]=date2secs(Year,Month,Day)
+		ROIDataDec[][0]=date2secs(Year,Month,Day)
+		ROIDataInc[][1]= i
+		ROIDataDec[][1]= i
+		String Conditions = "ExpConditions"
+		wave ExpCon = $Conditions
+		ROIDataInc[][2]= ExpCon[i-1][0]	//LEDIntensity
+		ROIDataInc[][3]= ExpCon[i-1][1]	//Size
+		ROIDataInc[][4]= ExpCon[i-1][2] //Contrast
+		ROIDataDec[][2]= ExpCon[i-1][0]	//LEDIntensity
+		ROIDataDec[][3]= ExpCon[i-1][1]	//Size
+		ROIDataDec[][4]= ExpCon[i-1][2] //Contrast
+		
+		
+		String ROIDataIncName = "ROIData_oriInc" + num2str(i)
+		String ROIDataDecName = "ROIData_oriDec" + num2str(i)
+		Rename ROIDataInc, $ROIDataIncName
+		Rename ROIDataDec, $ROIDataDecName
+		
+		String nullROIAIIncString = "nullROIAIInc"
+		String nullROIAIDecString = "nullROIAIDec"
+		NVAR nullROIAIInc
+		NVAR nullROIAIDec
+		nullROIInc += nullROIInc
+		nullROIDec += nullROIDec
+		
+
+	//Kill waves
+		if (dimsize($timexL1O0,0) <= 1)
+			Killwaves/z $timexL1O0, $timexL1O1, $QAL1O0, $QAL1O1
+		endif
+		if (dimsize($timexL0O0,0) <= 1)
+			Killwaves/z $timexL0O0, $timexL0O1, $QAL0O0, $QAL0O1
+		endif
+		
+		
+		if(nullROIInc >= nROI || NullOpto == 0)
+			Killwaves/z $QA_Nor_AvgInc, $QA_Nor_FilInc, $ROIDataIncName
+		endif
+		
+		if(nullROIDec >= nROI)
+			Killwaves/z $QA_Nor_AvgDec, $QA_Nor_FilDec, $ROIDataDecName
+		endif
+		killvariables/z nullROIInc, nullROIDec, nullROIAIInc, nullROIAIDec
+	endfor
+
+//Kill waves
+	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
+	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, QAO0 avg_time1, avg_time2
+	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos
+	killwaves/z QA_OptoDec, QA_OptoInc,QA_OptoNS
+	killvariables/A
+end
