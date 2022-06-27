@@ -76,11 +76,16 @@ for (j=0; j<nROI; j+=1)
 		
 		duplicate/o/R=[start, stop][] QAROI tempQA
 		setscale/P x,0,delta, tempQA
+		variable baseline_start00= x2pnt(QA, timexO0[i]-5)
+		variable baseline_end00= x2pnt(QA, timexO0[i])
+		///o/R=[startIni1, stopIni1][] QAROI IniAmptempO1
+		wavestats/q/R=[baseline_start00, baseline_end00] tempQA
+		variable baseline00 =V_Avg 
 		
 		duplicate/o/R=[startIni, stopIni][] QAROI IniAmptempO0
 		wavestats/q IniAmptempO0
 		
-		IniAmpO0[i/2] = V_Avg
+		IniAmpO0[i/2] = V_Avg-baseline00
 		
 		AVG_QAO0 += tempQA[p]
 	endfor
@@ -95,13 +100,20 @@ for (j=0; j<nROI; j+=1)
 		duplicate/o/R=[start, stop][] QAROI tempQA1
 		setscale/P x,0,delta, tempQA1
 		
+		variable baseline_start= x2pnt(QA, timexO1[i]-5)
+		variable baseline_end= x2pnt(QA, timexO1[i])
+		///o/R=[startIni1, stopIni1][] QAROI IniAmptempO1
+		wavestats/q/R=[baseline_start, baseline_end] tempQA1
+		variable baseline =V_Avg 
+		
+		
 		variable startIni1 = x2pnt(QA, timexO1[i]+Delay)	
 		variable stopIni1 = x2pnt(QA, timexO1[i]+Delay+AmpWindow)
 		
 		duplicate/o/R=[startIni1, stopIni1][] QAROI IniAmptempO1
 		wavestats/q IniAmptempO1
 		
-		IniAmpO1[i/2] = V_Avg
+		IniAmpO1[i/2] = V_Avg-baseline
 		
 
 		AVG_QAO1 += tempQA1[p]
@@ -109,7 +121,7 @@ for (j=0; j<nROI; j+=1)
 	
 
 //Calculate T-test for initial amplitude in all Trials
-StatsTTest/q  IniAmpO0,IniAmpO1
+StatsTTest/ALPH=0.1/q  IniAmpO0,IniAmpO1
 
 wave W_StatsTTest
 
