@@ -32,14 +32,30 @@ Function AnalysisSSTChr()
 		LocoStr= "Loco_ori" + num2str(i)
 		wave timewave_ori
 		wave timex_ori
-//Filter stimulus correlation
+//Calculate Avg_time
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
+		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
+		variable delta = dimdelta(avg_time,0)
+		setscale/P x,0,delta, avg_time
+		
+
 		if(optoonoff == 1)
+
+			SplitOptoNoOptoTimex (timex_ori)
+			wave timex_O0, timex_O1
+//Classify ROI according to Opto change (from raw trace)
+			
+			AvgTrialSeparateOpto($DFF0Str2, timex_O0, timex_O1, avg_time, prepostStim)
+			String OptoTestString = "OptoTestROI" + num2str(i) 
+			wave OptoTestROI
+			rename OptoTestROI, $OptoTestString
+		
+//Filter stimulus correlation
 			removeOpto2($DFF0Str2, timex_ori,timewave_ori)
-			removeOpto($DFF0Str2, timex_ori,timewave_ori)
 			wave timewaveO0
-			wave timewaveO1
 			wave QAO0
-			Correlation_linear(timewave_ori, $DFF0Str2, QAO0)
+			Correlation_linear(timewaveO0, $DFF0Str2, QAO0)
 		elseif(optoonoff == 0)
 			Correlation_linear(timewave_ori, $DFF0Str2, $DFF0Str2)
 		endif
@@ -66,19 +82,14 @@ Function AnalysisSSTChr()
 		Rename timex_L0O1, $timexL0O1
 		Rename timex_L1O0, $timexL1O0
 		Rename timex_L1O1, $timexL1O1
-	
-//Calculate Avg_time
-		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
-		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
-		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
-		variable delta = dimdelta(avg_time,0)
-		setscale/P x,0,delta, avg_time
 
 //Filter Responsive ROIs and calculate average of trials
 	//Increase
 	variable nROI = dimsize($DFF0Str2,1)
 	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
-		AvgTrialSeparateOpto(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
+		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
+		wave AVGTrial_QA
+		SeparateTrialAvgOpto(AVGTrial_QA, $OptoTestString)
 	endif
 		String QA_Nor_FilInc = "QA_Nor_FilInc" + num2str(i)
 		String QA_Nor_AvgInc = "QA_Norx2_AvgInc" + num2str(i)
@@ -109,7 +120,7 @@ Function AnalysisSSTChr()
 		endif
 		
 	//Get Amp and AI from each ROI
-		CalculateAmplitudeANDAI ($QA_Nor_AvgInc,  $QA_Nor_AvgDec, avg_time)
+		CalculateAmpANDAI2 ($QA_Nor_AvgInc,  $QA_Nor_AvgDec, avg_time)
 		wave ROIDataInc, ROIDataDec
 		
 	//Filter for Opto effect
@@ -174,7 +185,7 @@ Function AnalysisSSTChr()
 
 //Kill waves
 	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
-	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, QAO0 avg_time1, avg_time2
+	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, timewaveO0, QAO0 avg_time1, avg_time2
 	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos
 	killwaves/z QA_OptoDec, QA_OptoInc,QA_OptoNS
 	killvariables/A
