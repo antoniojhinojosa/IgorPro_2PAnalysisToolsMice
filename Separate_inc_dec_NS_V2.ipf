@@ -97,7 +97,7 @@ for (j=0; j<nROI; j+=1)
 		//Cut trials
 		start = x2pnt(QAROI, timexO1[i]-prepostStim)	
 		stop = x2pnt(QAROI, timexO1[i+(NumTimexCond-1)]+prepostStim) 
-		duplicate/o/R=[start, stop][] QAROI tempQA1
+		duplicate/free/o/R=[start, stop][] QAROI tempQA1
 		setscale/P x,0,delta, tempQA1
 		
 		variable baseline_start= x2pnt(QA, timexO1[i]-5)
@@ -188,7 +188,7 @@ wave W_StatsTTest
 	endif
 endfor
 
-Killwaves QAROI, timex0, AVG_QA, AVGTrial_QA
+Killwaves QAROI, timex0, AVG_QA, AVGTrial_QA, IniAmptempO0, IniAmptempO1, tempQA1
 
 END
 
