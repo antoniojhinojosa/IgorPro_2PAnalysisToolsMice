@@ -169,7 +169,8 @@ Function AnalysisSSTChr()
 		
 		Rename ROIDataInc, $ROIDataIncName
 		Rename ROIDataDec, $ROIDataDecName
-		Rename ROIDataNS, $ROIDataNSName
+		duplicate/o ROIDataNS, $ROIDataNSName
+		killwaves/z ROIDataNS
 		
 		String nullROIAIIncString = "nullROIAIInc"
 		String nullROIAIDecString = "nullROIAIDec"

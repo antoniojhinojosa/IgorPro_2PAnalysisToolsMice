@@ -128,7 +128,7 @@ endfor
 DeletePoints/M=1 0,1, AVGTrial_QA
 setscale/P x,0,delta, AVGTrial_QA
 
-Killwaves AVGTrial_QA2, AVG_QA, QAROI, timex0
+Killwaves AVGTrial_QA2, AVG_QA, QAROI, timex0, tempQA1
 
 END
 
