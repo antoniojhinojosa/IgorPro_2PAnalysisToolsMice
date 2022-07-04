@@ -120,7 +120,7 @@ for (j=0; j<nROI; j+=1)
 	
 
 //Calculate T-test for initial amplitude in all Trials
-StatsTTest/ALPH=0.1/q  IniAmpO0,IniAmpO1
+StatsTTest/ALPH=0.05/q  IniAmpO0,IniAmpO1
 
 wave W_StatsTTest
 
