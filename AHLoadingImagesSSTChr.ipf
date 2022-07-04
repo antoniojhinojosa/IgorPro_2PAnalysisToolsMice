@@ -120,6 +120,13 @@ Function AnalysisSSTChr()
 		endif
 		
 	//Get Amp and AI from each ROI
+		//NS
+		CalculateAmpANDAI2 ($QA_Nor_AvgNS,  $QA_Nor_AvgNS, avg_time)
+		wave ROIDataInc
+		duplicate/o ROIDataInc, ROIDataNS
+		killwaves/z ROIDataInc, ROIDataDec
+		
+		//Increases and decreases
 		CalculateAmpANDAI2 ($QA_Nor_AvgInc,  $QA_Nor_AvgDec, avg_time)
 		wave ROIDataInc, ROIDataDec
 		
@@ -129,18 +136,21 @@ Function AnalysisSSTChr()
 		Variable NullOpto = 1 //h for Opto filter, 1 for No Opto filter
 		
 	//Add more data to ROIData
-		InsertPoints/M=1/V=(nan) 0,5, ROIDataInc, ROIDataDec
-		SetDimLabel 1, 0, Date, ROIDataInc, ROIDataDec
-		SetDimLabel 1, 1, ROI, ROIDataInc, ROIDataDec
-		SetDimLabel 1, 2, LEDInt, ROIDataInc, ROIDataDec
-		SetDimLabel 1, 3, Size, ROIDataInc, ROIDataDec
-		SetDimLabel 1, 4, Contrast, ROIDataInc, ROIDataDec
+		InsertPoints/M=1/V=(nan) 0,5, ROIDataInc, ROIDataDec, ROIDataNS
+		SetDimLabel 1, 0, Date, ROIDataInc, ROIDataDec, ROIDataNS
+		SetDimLabel 1, 1, ROI, ROIDataInc, ROIDataDec, ROIDataNS
+		SetDimLabel 1, 2, LEDInt, ROIDataInc, ROIDataDec, ROIDataNS
+		SetDimLabel 1, 3, Size, ROIDataInc, ROIDataDec, ROIDataNS
+		SetDimLabel 1, 4, Contrast, ROIDataInc, ROIDataDec, ROIDataNS
 		String FolderName = GetDataFolder(0)
 		Variable Year = str2num(FolderName[1,4]), Month = str2num(FolderName[5,6]), Day = str2num(FolderName[7,8])
 		ROIDataInc[][0]=date2secs(Year,Month,Day)
 		ROIDataDec[][0]=date2secs(Year,Month,Day)
+		ROIDataNS[][0] = date2secs(Year,Month,Day)
 		ROIDataInc[][1]= i
 		ROIDataDec[][1]= i
+		ROIDataNS[][1]= i
+		
 		String Conditions = "ExpConditions"
 		wave ExpCon = $Conditions
 		ROIDataInc[][2]= ExpCon[i-1][0]	//LEDIntensity
@@ -149,12 +159,18 @@ Function AnalysisSSTChr()
 		ROIDataDec[][2]= ExpCon[i-1][0]	//LEDIntensity
 		ROIDataDec[][3]= ExpCon[i-1][1]	//Size
 		ROIDataDec[][4]= ExpCon[i-1][2] //Contrast
+		ROIDataNS[][2]= ExpCon[i-1][0]	//LEDIntensity
+		ROIDataNS[][3]= ExpCon[i-1][1]	//Size
+		ROIDataNS[][4]= ExpCon[i-1][2] //Contrast
 		
 		
 		String ROIDataIncName = "ROIData_oriInc" + num2str(i)
 		String ROIDataDecName = "ROIData_oriDec" + num2str(i)
+		String ROIDataNSName = "ROIData_oriNS" + num2str(i)
+		
 		Rename ROIDataInc, $ROIDataIncName
 		Rename ROIDataDec, $ROIDataDecName
+		Rename ROIDataNS, $ROIDataNSName
 		
 		String nullROIAIIncString = "nullROIAIInc"
 		String nullROIAIDecString = "nullROIAIDec"
