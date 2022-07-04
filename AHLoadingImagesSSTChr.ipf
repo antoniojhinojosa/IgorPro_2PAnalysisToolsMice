@@ -203,6 +203,6 @@ Function AnalysisSSTChr()
 	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
 	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, timewaveO0, QAO0 avg_time1, avg_time2
 	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos
-	killwaves/z QA_OptoDec, QA_OptoInc,QA_OptoNS
+	killwaves/z QA_OptoDec, QA_OptoInc,QA_OptoNS, IniAmpO0, IniAmpO1
 	killvariables/A
 end
