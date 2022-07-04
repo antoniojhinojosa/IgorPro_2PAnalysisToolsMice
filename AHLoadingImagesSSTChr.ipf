@@ -103,7 +103,7 @@ Function AnalysisSSTChr()
 			endif
 		endif
 		
-	//Decrease
+	//Decrease and NS
 
 		String QA_Nor_FilDec = "QA_Nor_FilDec" + num2str(i)
 		String QA_Nor_AvgDec = "QA_Norx2_AvgDec" + num2str(i)
@@ -120,6 +120,9 @@ Function AnalysisSSTChr()
 		endif
 		
 	//Get Amp and AI from each ROI
+		String ROIDataIncName = "ROIData_oriInc" + num2str(i)
+		String ROIDataDecName = "ROIData_oriDec" + num2str(i)
+		String ROIDataNSName = "ROIData_oriNS" + num2str(i)
 		//NS
 		CalculateAmpANDAI2 ($QA_Nor_AvgNS,  $QA_Nor_AvgNS, avg_time)
 		wave ROIDataInc
@@ -163,10 +166,6 @@ Function AnalysisSSTChr()
 		ROIDataNS[][3]= ExpCon[i-1][1]	//Size
 		ROIDataNS[][4]= ExpCon[i-1][2] //Contrast
 		
-		
-		String ROIDataIncName = "ROIData_oriInc" + num2str(i)
-		String ROIDataDecName = "ROIData_oriDec" + num2str(i)
-		String ROIDataNSName = "ROIData_oriNS" + num2str(i)
 		
 		Rename ROIDataInc, $ROIDataIncName
 		Rename ROIDataDec, $ROIDataDecName
