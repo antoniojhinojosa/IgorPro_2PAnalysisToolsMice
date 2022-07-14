@@ -194,12 +194,16 @@ END
 
 //This funtion splits TrialAvgQA into increase, decrease and ns with opto.
  
-Function SeparateTrialAvgOpto(wave AVGTrial_QA, wave OptoTestROI)
+Function SeparateTrialAvgOpto(wave AVGTrial_QA, wave QA, wave OptoTestROI)
 	
 	variable nROI = dimsize(AVGTrial_QA,1)
 	duplicate/o AVGTrial_QA, AVGTrial_QA_OptoInc
 	duplicate/o AVGTrial_QA, AVGTrial_QA_OptoDec
 	duplicate/o AVGTrial_QA, AVGTrial_QA_OptoNS
+	
+	duplicate/o QA, QA_OptoInc
+	duplicate/o QA, QA_OptoDec
+	duplicate/o QA, QA_OptoNS
 	
 	variable i
 	
@@ -207,16 +211,23 @@ Function SeparateTrialAvgOpto(wave AVGTrial_QA, wave OptoTestROI)
 		if (OptoTestROI[i] == 0)
 			AVGTrial_QA_OptoInc[][i] = NaN 
 			AVGTrial_QA_OptoDec[][i] = NaN
+			QA_OptoInc[][i] = NaN 
+			QA_OptoDec[][i] = NaN
 		endif
 		
 		if (OptoTestROI[i] == -1)
 			AVGTrial_QA_OptoInc[][i] = NaN 
 			AVGTrial_QA_OptoNS[][i] = NaN
+			QA_OptoInc[][i] = NaN 
+			QA_OptoNS[][i] = NaN
+
 		endif
 		
 		if (OptoTestROI[i] == 1)
 			AVGTrial_QA_OptoNS[][i] = NaN 
-			AVGTrial_QA_OptoDec[][i] = NaN 
+			AVGTrial_QA_OptoDec[][i] = NaN
+			QA_OptoNS[][i] = NaN 
+			QA_OptoDec[][i] = NaN
 		endif
 	endfor
 
@@ -230,26 +241,20 @@ END
 //Done in Opto and No Opto, and for Loco and No Loco waves.
 //Output= two waves (Loco and No Loco) with all the variables: ROIData.
 
-function CalculateAmpANDAI2(AVG_QAInc, AVG_QADec, avg_time)
+function CalculateAmpANDAI2(wave QAInc,wave QADec,wave QANS,wave timex_L1O0,wave timex_L1O1)
 	
-	wave AVG_QAInc
-	wave AVG_QADec
-	wave avg_time
-	times(avg_time)
-	wave timex0
-	Rename timex0, timexAvg
-	wave timexAvg
-	variable delta =dimdelta(avg_time,0)
-	variable i,j
+	variable delta =dimdelta(QAInc,0)
+	variable i,j,k,l
 	
 	//Trial variables
 	variable Delay = 0.5, AmpWindow = 2
-	variable PrePostStimulus = 10
-	variable NumTimexTrial = 4, OptoTimexIni = 2, NoOptoTimexIni = 0
+	variable BaseWindow = 5
+	variable TrialNum_O0 = dimsize(timex_L1O0,0)
+	variable TrialNum_O1 = dimsize(timex_L1O1,0)
 	
 //Loops Inc/Dec Opto/NoOpto
-	Make/O/N=2/T ConditionList ={Nameofwave(AVG_QAInc), NameofWave(AVG_QADec)}
-	Make/O/N=2/T ConditionList2 ={"Inc", "Dec"}
+	Make/O/N=2/T ConditionList ={Nameofwave(QAInc), NameofWave(QADec), NameofWave(QANS)}
+	Make/O/N=2/T ConditionList2 ={"Inc", "Dec", "NS"}
 	Variable ConditionListLength= dimsize(ConditionList, 0)
 	
 for (i=0; i<ConditionListLength; i+=1)
@@ -260,39 +265,44 @@ for (i=0; i<ConditionListLength; i+=1)
 	duplicate/o $AVG_QAString, AVG_QA
 	setscale/P x,0,delta, AVG_QA
 	variable nROI = dimsize(AVG_QA,1)
-	make/o/d/n=(nROI,13) ROIData
+	make/o/d/n=(nROI,15) ROIData
 	variable nullROIAI=0
-
-	for (j=0; j<nROI; j+=1)	
+	make/free/o/d/n=(TrialNum_O1/2) AvgBase_O1,AvgOpto_A, MaxOpto_A,AvgOpto_B,MaxOpto_B,AIOpto,Avg10Opto
+	make/free/o/d/n=(TrialNum_O0/2) AVgBase_O0, AvgNoOpto_A, MaxNoOpto_A, AvgNoOpto_B, MaxNoOpto_B, Avg10NoOpto, AINoOpto
+	
+	for (j=0; j<nROI; j+=1)
 	
 			duplicate/o/R=[][j] AVG_QA temp_stim
 			Variable temp_stimAvg = mean(temp_stim)
 			
 			if (numtype(temp_stimAvg)!=2)
-//Calculate SD in initial ISI
-				wavestats/Q/R=(timexAvg[NoOptoTimexIni]-(Prepoststimulus-1), timexAvg[NoOptoTimexIni]) temp_stim
-				Variable SDBase = V_sdev
-//Opto
-
-	//Calculate Average responses
-				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni]+Delay+AmpWindow) temp_stim
-				variable AvgOpto_A = (V_avg)
-				variable MaxOpto_A = (V_max)
-				wavestats/Q/R=(timexAvg[OptoTimexIni+1]-AmpWindow, timexAvg[OptoTimexIni+1]) temp_stim
-				variable AvgOpto_B = (V_avg)
-				variable MaxOpto_B = (V_max)
-				variable AIOpto = ((AvgOpto_A-AvgOpto_B)/(AvgOpto_A+AvgOpto_B))
+			
+	//Opto
+			for(k=0; k<TrialNum_O1; k+=2)
+			
+			//Calculate SD
+				wavestats/Q/R=(timex_L1O1[k]- BaseWindow, timex_L1O1[k]) temp_stim
+				AvgBase_O1[k/2] = V_avg
+			
+			//Calculate Amplitude and AI
+				wavestats/Q/R=(timex_L1O1[k]+Delay, timex_L1O1[k]+Delay+AmpWindow) temp_stim
+				AvgOpto_A[k/2] = (V_avg - AvgBase_O1[k/2])
+				MaxOpto_A[k/2] = (V_max - AvgBase_O1[k/2])
+				wavestats/Q/R=(timex_L1O1[k+1]-AmpWindow, timex_L1O1[k+1]) temp_stim
+				AvgOpto_B[k/2] = (V_avg - AvgBase_O1[k/2])
+				MaxOpto_B[k/2] = (V_max - AvgBase_O1[k/2])
+				AIOpto[k/2] = ((AvgOpto_A[k/2]-AvgOpto_B[k/2])/(AvgOpto_A[k/2]+AvgOpto_B[k/2]))
 				//Average response in 10s
-				wavestats/Q/R=(timexAvg[OptoTimexIni]+Delay, timexAvg[OptoTimexIni+1]) temp_stim
-				variable Avg10Opto = (V_avg)
-				
+				wavestats/Q/R=(timex_L1O1[k]+Delay, timex_L1O1[k+1]) temp_stim
+				Avg10Opto[k/2] = (V_avg - AvgBase_O1)
+			endfor
 
-				ROIData[j][0] = AvgOpto_A
-				ROIData[j][1] = MaxOpto_A
-				ROIData[j][2] = AvgOpto_B
-				ROIData[j][3] = MaxOpto_B
-				ROIData[j][4] = Avg10Opto
-				ROIData[j][5] = AIOpto
+				ROIData[j][0] = mean(AvgOpto_A)
+				ROIData[j][1] = mean(MaxOpto_A)
+				ROIData[j][2] = mean(AvgOpto_B)
+				ROIData[j][3] = mean(MaxOpto_B)
+				ROIData[j][4] = mean(Avg10Opto)
+				ROIData[j][5] = mean(AIOpto)
 				
 				SetDimLabel 1, 0, AvgIni_Opto, ROIData
 				SetDimLabel 1, 1, MaxIni_Opto, ROIData
@@ -300,28 +310,39 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 3, MaxFin_Opto, ROIData
 				SetDimLabel 1, 4, AvgAmp_Opto, ROIData
 				SetDimLabel 1, 5, AIOpto, ROIData
-//No Opto
-		
-	//Calculate Average responses
-				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni]+Delay+AmpWindow) temp_stim
-				variable AvgNoOpto_A = (V_avg)
-				variable MaxNoOpto_A = (V_max)
-				wavestats/Q/R=(timexAvg[NoOptoTimexIni+1]-AmpWindow, timexAvg[NoOptoTimexIni+1]) temp_stim
-				variable AvgNoOpto_B = (V_avg)
-				variable MaxNoOpto_B = (V_max)
-				variable AINoOpto = ((AvgNoOpto_A-AvgNoOpto_B)/(AvgNoOpto_A+AvgNoOpto_B))
-				//Peak response
-				wavestats/Q/R=(timexAvg[NoOptoTimexIni]+Delay, timexAvg[NoOptoTimexIni+1]) temp_stim
-				variable Avg10NoOpto = (V_avg)
-				
+			
+	//No Opto
+			for(l=0; l<TrialNum_O0; l+=2)
 
-				ROIData[j][6] = AvgNoOpto_A
-				ROIData[j][7] = MaxNoOpto_A
-				ROIData[j][8] = AvgNoOpto_B
-				ROIData[j][9] = MaxNoOpto_B
-				ROIData[j][10] = Avg10NoOpto
-				ROIData[j][11] = AINoOpto
-				ROIData[j][12] = SDBase
+			//Calculate SD
+				wavestats/Q/R=(timex_L1O0[l]- BaseWindow, timex_L1O0[l]) temp_stim
+				AVgBase_O0[l/2] = V_avg
+		
+			//Calculate Amplitude and AI
+				wavestats/Q/R=(timex_L1O0[l]+Delay, timex_L1O0[l]+Delay+AmpWindow) temp_stim
+				AvgNoOpto_A[l/2] = (V_avg - AvgBase_O0[l/2])
+				MaxNoOpto_A[l/2] = (V_max - AvgBase_O0[l/2])
+				wavestats/Q/R=(timex_L1O0[l+1]-AmpWindow, timex_L1O0[l+1]) temp_stim
+				AvgNoOpto_B[l/2] = (V_avg - AvgBase_O0[l/2])
+				MaxNoOpto_B[l/2] = (V_max - AvgBase_O0[l/2])
+				AINoOpto[l/2] = ((AvgNoOpto_A[l/2]-AvgNoOpto_B[l/2])/(AvgNoOpto_A[l/2]+AvgNoOpto_B[l/2]))
+			//Average response in 10s
+				wavestats/Q/R=(timex_L1O0[l]+Delay, timex_L1O0[l+1]) temp_stim
+				Avg10NoOpto[l/2] = (V_avg - AvgBase_O0[l/2])
+			endfor
+
+				ROIData[j][6] = mean(AvgNoOpto_A)
+				ROIData[j][7] = mean(MaxNoOpto_A)
+				ROIData[j][8] = mean(AvgNoOpto_B)
+				ROIData[j][9] = mean(MaxNoOpto_B)
+				ROIData[j][10] = mean(Avg10NoOpto)
+				ROIData[j][11] = mean(AINoOpto)
+				
+				//Add Ratio of Amplitudes and Delta AI to ROIData
+				
+				ROIData[j][12] = mean(AvgOpto_A)/mean(AvgNoOpto_A)
+				ROIData[j][13] = mean(AvgOpto_B)/mean(AvgNoOpto_B)
+				ROIData[j][14] = mean(AIOpto)-mean(AINoOpto)
 				
 				SetDimLabel 1, 6, AvgIni_NoOpto, ROIData
 				SetDimLabel 1, 7, MaxIni_NoOpto, ROIData
@@ -329,26 +350,18 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 9, MaxFin_NoOpto, ROIData
 				SetDimLabel 1, 10, AvgAmp_NoOpto, ROIData
 				SetDimLabel 1, 11, AI_NoOpto, ROIData
-				SetDimLabel 1, 12, SDBaseline, ROIData
-			
-	//Restrict to AI between 1 and -1
-				if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
-					ROIData [j][*] = NaN
-					if(i == 0)
-						AVG_QAInc[][j] = NaN
-					elseif(i == 1)
-						AVG_QADec[][j] = NaN
-					endif	
-					NullROIAI += 1
-				endif
-				
+				SetDimLabel 1, 12, RatioIniAmp, ROIData
+				SetDimLabel 1, 13, RatioFinAmp, ROIData
+				SetDimLabel 1, 14, DeltaAI, ROIData
 			else
-				ROIData [j][*] = NaN
+				ROIData [i][*] = NaN
 				if(i == 0)
-					AVG_QAInc[][j] = NaN
+					QAInc[][i] = NaN
 				elseif(i == 1)
-					AVG_QADec[][j] = NaN
-				endif	
+					QADec[][i] = NaN
+				elseif(i== 2)
+					QANS[][i] = NaN
+				endif
 			endif
 			
 	endfor
@@ -361,3 +374,21 @@ endfor
 killwaves/Z temp_stim, AVG_QA, timexAvg, ConditionList, ConditionList2
 	
 end
+
+
+
+Function FilterAIValue(wave QA_Avg, wave ROIData)
+
+	variable nROI = dimsize(QA_Avg,0)
+	variable i
+	
+	for(i=0;i<nROI;i+=1)
+		variable AIOpto = ROIData[i][%AIOpto]
+		variable AINoOpto = ROIData[i][%AINoOpto]
+		//Restrict to AI between 1 and -1.
+		if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
+			ROIData [i][*] = NaN
+			QA_Avg[][i] = NaN
+		endif
+	endfor
+END

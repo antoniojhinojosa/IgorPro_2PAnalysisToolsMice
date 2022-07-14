@@ -89,7 +89,7 @@ Function AnalysisSSTChr()
 	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
 		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
 		wave AVGTrial_QA
-		SeparateTrialAvgOpto(AVGTrial_QA, $OptoTestString)
+		SeparateTrialAvgOpto(AVGTrial_QA, All, $OptoTestString)
 	endif
 		String QA_Nor_FilInc = "QA_Nor_FilInc" + num2str(i)
 		String QA_Nor_AvgInc = "QA_Norx2_AvgInc" + num2str(i)
@@ -124,14 +124,10 @@ Function AnalysisSSTChr()
 		String ROIDataDecName = "ROIData_oriDec" + num2str(i)
 		String ROIDataNSName = "ROIData_oriNS" + num2str(i)
 		//NS
-		CalculateAmpANDAI2 ($QA_Nor_AvgNS,  $QA_Nor_AvgNS, avg_time)
-		wave ROIDataInc
-		duplicate/o ROIDataInc, ROIDataNS
-		killwaves/z ROIDataInc, ROIDataDec
+		CalculateAmpANDAI2 ($QA_Nor_AvgInc,  $QA_Nor_AvgDec, $QA_Nor_AvgNS, $timexL1O0, $timexL1O1)
 		
 		//Increases and decreases
-		CalculateAmpANDAI2 ($QA_Nor_AvgInc,  $QA_Nor_AvgDec, avg_time)
-		wave ROIDataInc, ROIDataDec
+		wave ROIDataInc, ROIDataDec, ROIDataNS
 		
 	//Filter for Opto effect
 		//FilterOptoResp(ROIDataInc, $QA_Nor_AvgInc, $QA_Nor_FilDec)
