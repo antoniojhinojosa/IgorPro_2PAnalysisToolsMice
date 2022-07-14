@@ -232,14 +232,14 @@ Function SeparateTrialAvgOpto(wave AVGTrial_QA, wave QA, wave OptoTestROI)
 	endfor
 
 END
-//This function calculates initial amplitude, final amplitude (Average and Maximum) and AI.
+//This function calculates initial amplitude, final amplitude (Average and Maximum) and AI. It does it substracting the baseline of the ISI of each tr
 //Input: Loco and No Loco QA trial averages and timewave of one trial.
 //Initial amplitude measured during 2 seconds starting 0.5 seconds after onset of stimulus.
 //Final amplitude measured during 2 seconds starting 2 seconds before offset of stimulus.
 //AI=(Initial Amp- Final Amp)/(Initial Amp + Final Amp)
-//Filter -1>AI<1
-//Done in Opto and No Opto, and for Loco and No Loco waves.
-//Output= two waves (Loco and No Loco) with all the variables: ROIData.
+//Also calculates the amplitude ratio (Opto/NoOpto) and AI Delta (Opto-NoOpto)
+//Done in Opto and No Opto, and for Increasing, Decreasing and Non significant waves.
+//Output= Three waves (Inc, Dec, NS) with all the variables: ROIData.
 
 function CalculateAmpANDAI2(wave QAInc,wave QADec,wave QANS,wave timex_L1O0,wave timex_L1O1)
 	
@@ -376,6 +376,7 @@ killwaves/Z temp_stim, AVG_QA, timexAvg, ConditionList, ConditionList2
 end
 
 
+//This function filters Avg QA and ROIData according to AI -1>AI<1
 
 Function FilterAIValue(wave QA_Avg, wave ROIData)
 
