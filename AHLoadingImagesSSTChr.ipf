@@ -4,11 +4,12 @@
 //This Pipeline analyses Scanimage experiments with Adaptation protocol with Optogenetics.
 //Input: Loco trace, QA, timewave, timex and ExpConditions. They must be loaded before hand
 //or use LoadingSuite2P function.
-//1. Traces are divided in Locomotion and no Locomotion periods and Opto No Opto separated.
+//1. Traces are divided according to change with Opto in Increasing, decreasing and Non sign.
 //2. Not responsive cells during No Opto periods are removed.
-//3. Amplitudes and adaptive index are calculated and placed in ROIData.
-//Output: 	Trial averages (QA and timewave, Loco and No Loco), timex and timewave (Loco and No Loco)
-			//ROIData (Loco and No Loco)
+//1. Traces are divided in Locomotion and no Locomotion periods and Opto No Opto separated.
+//3. Amplitudes and adaptive index are calculated and placed in ROIData from the raw traces positively correlated.
+//Output: 	Trial averages (Inc, Dec, NS with Loco), timex and timewave (Loco and No Loco)
+			//ROIData (Inc, Dec, NS with Loco)
 
 Function AnalysisSSTChr()
 	//Load experiments preprocessed with Suite2P
@@ -90,6 +91,7 @@ Function AnalysisSSTChr()
 		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
 		wave AVGTrial_QA
 		SeparateTrialAvgOpto(AVGTrial_QA, All, $OptoTestString)
+		wave QA_OptoInc, QA_OptoDec, QA_OptoNS
 	endif
 		String QA_Nor_FilInc = "QA_Nor_FilInc" + num2str(i)
 		String QA_Nor_AvgInc = "QA_Norx2_AvgInc" + num2str(i)
@@ -123,10 +125,8 @@ Function AnalysisSSTChr()
 		String ROIDataIncName = "ROIData_oriInc" + num2str(i)
 		String ROIDataDecName = "ROIData_oriDec" + num2str(i)
 		String ROIDataNSName = "ROIData_oriNS" + num2str(i)
-		//NS
-		CalculateAmpANDAI2 ($QA_Nor_AvgInc,  $QA_Nor_AvgDec, $QA_Nor_AvgNS, $timexL1O0, $timexL1O1)
-		
-		//Increases and decreases
+
+		CalculateAmpANDAI2 (QA_OptoInc,  QA_OptoDec, QA_OptoNS, $timexL1O0, $timexL1O1)
 		wave ROIDataInc, ROIDataDec, ROIDataNS
 		
 	//Filter for Opto effect
@@ -134,7 +134,7 @@ Function AnalysisSSTChr()
 		NVAR h = h
 		Variable NullOpto = 1 //h for Opto filter, 1 for No Opto filter
 		
-	//Add more data to ROIData
+	//Add experiment data to ROIData
 		InsertPoints/M=1/V=(nan) 0,5, ROIDataInc, ROIDataDec, ROIDataNS
 		SetDimLabel 1, 0, Date, ROIDataInc, ROIDataDec, ROIDataNS
 		SetDimLabel 1, 1, ROI, ROIDataInc, ROIDataDec, ROIDataNS
@@ -162,11 +162,14 @@ Function AnalysisSSTChr()
 		ROIDataNS[][3]= ExpCon[i-1][1]	//Size
 		ROIDataNS[][4]= ExpCon[i-1][2] //Contrast
 		
+	//Filter by AI values
+		FilterAIValue($QA_Nor_AvgInc, ROIDataInc)
+		FilterAIValue($QA_Nor_AvgDec, ROIDataDec)
+		FilterAIValue($QA_Nor_AvgNS, ROIDataNS)
 		
 		Rename ROIDataInc, $ROIDataIncName
 		Rename ROIDataDec, $ROIDataDecName
-		duplicate/o ROIDataNS, $ROIDataNSName
-		killwaves/z ROIDataNS
+		Rename ROIDataNS, $ROIDataNSName
 		
 		String nullROIAIIncString = "nullROIAIInc"
 		String nullROIAIDecString = "nullROIAIDec"
@@ -199,6 +202,6 @@ Function AnalysisSSTChr()
 	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
 	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, timewaveO0, QAO0 avg_time1, avg_time2
 	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos
-	killwaves/z QA_OptoDec, QA_OptoInc,QA_OptoNS, IniAmpO0, IniAmpO1
+	killwaves/z QA_OptoDec, QA_OptoInc,QA_OptoNS, IniAmpO0, IniAmpO1, QA_OptoInc, QA_OptoDec, QA_OptoNS
 	killvariables/A
 end

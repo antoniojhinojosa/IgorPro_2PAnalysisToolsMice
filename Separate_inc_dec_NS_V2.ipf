@@ -192,7 +192,7 @@ Killwaves QAROI, timex0, AVG_QA, AVGTrial_QA, IniAmptempO0, IniAmptempO1, tempQA
 
 END
 
-//This funtion splits TrialAvgQA into increase, decrease and ns with opto.
+//This funtion splits TrialAvgQA and QA wave into increase, decrease and ns with opto.
  
 Function SeparateTrialAvgOpto(wave AVGTrial_QA, wave QA, wave OptoTestROI)
 	
@@ -266,6 +266,8 @@ for (i=0; i<ConditionListLength; i+=1)
 	setscale/P x,0,delta, AVG_QA
 	variable nROI = dimsize(AVG_QA,1)
 	make/o/d/n=(nROI,15) ROIData
+	ROIData = NaN
+	
 	variable nullROIAI=0
 	make/free/o/d/n=(TrialNum_O1/2) AvgBase_O1,AvgOpto_A, MaxOpto_A,AvgOpto_B,MaxOpto_B,AIOpto,Avg10Opto
 	make/free/o/d/n=(TrialNum_O0/2) AVgBase_O0, AvgNoOpto_A, MaxNoOpto_A, AvgNoOpto_B, MaxNoOpto_B, Avg10NoOpto, AINoOpto
@@ -353,15 +355,7 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 12, RatioIniAmp, ROIData
 				SetDimLabel 1, 13, RatioFinAmp, ROIData
 				SetDimLabel 1, 14, DeltaAI, ROIData
-			else
-				ROIData [i][*] = NaN
-				if(i == 0)
-					QAInc[][i] = NaN
-				elseif(i == 1)
-					QADec[][i] = NaN
-				elseif(i== 2)
-					QANS[][i] = NaN
-				endif
+				
 			endif
 			
 	endfor
