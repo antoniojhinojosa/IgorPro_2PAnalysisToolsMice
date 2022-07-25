@@ -311,7 +311,7 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 2, AvgFin_Opto, ROIData
 				SetDimLabel 1, 3, MaxFin_Opto, ROIData
 				SetDimLabel 1, 4, AvgAmp_Opto, ROIData
-				SetDimLabel 1, 5, AIOpto, ROIData
+				SetDimLabel 1, 5, AI_Opto, ROIData
 			
 	//No Opto
 			for(l=0; l<TrialNum_O0; l+=2)
@@ -378,8 +378,8 @@ Function FilterAIValue(wave QA_Avg, wave ROIData)
 	variable i
 	
 	for(i=0;i<nROI;i+=1)
-		variable AIOpto = ROIData[i][%AIOpto]
-		variable AINoOpto = ROIData[i][%AINoOpto]
+		variable AIOpto = ROIData[i][%AI_Opto]
+		variable AINoOpto = ROIData[i][%AI_NoOpto]
 		//Restrict to AI between 1 and -1.
 		if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
 			ROIData [i][*] = NaN
