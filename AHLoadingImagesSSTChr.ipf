@@ -34,9 +34,9 @@ Function AnalysisSSTChr()
 		wave timewave_ori
 		wave timex_ori
 //Calculate Avg_time
-		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time
-//		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
-//		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
+		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
+		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
 		variable delta = dimdelta(avg_time,0)
 		setscale/P x,0,delta, avg_time
 		

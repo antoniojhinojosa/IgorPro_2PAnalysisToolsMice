@@ -10,15 +10,21 @@
 
 Function CountResponsiveCells()
     DFREF startingDFR = root:
+    Variable NumberofFOV = 8
+    Variable startingFOV = 1
+    variable l
+    
+  for(l = startingFOV;l<=NumberofFOV;l+=1)    
     
     Variable level = 1
     Variable i, h=0, j, k
     Variable numDataFolders = CountObjectsDFR(startingDFR, 4)
     make/o/t/n=(numDataFolders) ExperimentFolders
-    String FolderNameContains = "root:Sess6"
-    String WaveNameContains1 = "QA_Norx2_AvgLoco"
-    String WaveNameContains2 = "QA_Nor_ori"
-    
+    String FolderNameContains = "root:Sess7_W"
+    String WaveNameContains1 = "QA_Norx2_Avg"
+  	
+    String WaveNameContains2 = "QA_Nor_ori" + num2str(l)
+    String WaveNameContains3 = num2str(l)
  
 //Loop through all data folders and save their names  
 	for(i=0; i<numDataFolders; i+=1)
@@ -53,7 +59,7 @@ Function CountResponsiveCells()
 		for(k=0; k<numWaves; k+=1)
 			String waveName1 = GetIndexedObjNameDFR(testdfr, 1, k)
 //Find responsive cells and save the number to a wave
-		if(strsearch(waveName1, WaveNameContains1, 0) == 0)
+		if(strsearch(waveName1, WaveNameContains1, 0) == 0 && strsearch(waveName1, WaveNameContains3, Inf, 1) >= 8)
 			String CompletePathWave = Folder + waveName1
 			duplicate/o/r=(0)() $CompletePathWave, tempNoNaNs
 			MatrixTranspose tempNoNaNs
@@ -82,12 +88,26 @@ Function CountResponsiveCells()
 		endfor
 	
 	endfor
-	Variable/g MouseTotalCells = sum(TotalCellWave)
-	Variable/g MouseResponsiveCells = sum(ResponsiveCellWave)
-	Variable/g Responsiveness = (MouseResponsiveCells / MouseTotalCells)*100
+	Variable MouseTotalCells = sum(TotalCellWave)
+	Variable MouseResponsiveCells = sum(ResponsiveCellWave)
+	Variable Responsiveness = (MouseResponsiveCells / MouseTotalCells)*100
+	Variable NumFOV = dimsize(TotalCellWave,0)
+	Variable ResponsiveFOV = MouseResponsiveCells/NumFOV
+	
+	Make/o/free/n=(1,4) MouseCountWave ={{MouseTotalCells}, {MouseResponsiveCells}, {Responsiveness}, {ResponsiveFOV}}
+	
+	SetDimLabel 1, 0, TotalCells, MouseCountWave
+	SetDimLabel 1, 1, ResponsiveCells, MouseCountWave
+	SetDimLabel 1, 2, Responsiveness, MouseCountWave
+	SetDimLabel 1, 3, ResponsiveFOV, MouseCountWave
+	
+	concatenate/np=0 {MouseCountWave}, CellCountWave
+	
 //Kill waves
 	Sort/A=1 ResponsiveCellFOVNames, ResponsiveCellFOVNames,ResponsiveCellWave
 	Sort/A=1 TotalCellFOVNames, TotalCellFOVNames,TotalCellWave
 	Killwaves tempNoNaNs, ExperimentFolders
+
+	endfor
 
 End

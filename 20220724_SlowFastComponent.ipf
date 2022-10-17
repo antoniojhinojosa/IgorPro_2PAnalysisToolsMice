@@ -8,25 +8,28 @@ Function FastSlowComponent(wave AvgQA_Sess1, wave AvgQA_Sess6, wave avg_time)
 	variable delta = dimdelta(AvgQA_Sess1,0)
 	
 	variable AmpWindow = 2
+	variable BaseWindow = 5
 	variable Middle = dimsize(AvgQA_Sess1,0)/2
 	variable length = dimsize(AvgQA_Sess1,0)
+	variable StartBase = x2pnt(AvgQA_Sess1,timex0[0]-BaseWindow)
+	variable StopBase = x2pnt(AvgQA_Sess1,timex0[0])
 	variable StartAmpO0 = x2pnt(AvgQA_Sess1,timex0[1]-AmpWindow)
 	variable StopAmpO0 = x2pnt(AvgQA_Sess1,timex0[1])
 	variable StartAmpO1 = x2pnt(AvgQA_Sess1,timex0[3]-AmpWindow)
 	variable StopAmpO1 = x2pnt(AvgQA_Sess1,timex0[3])
 	
 	//0 the baseline
-	wavestats/q AvgQA_Sess1
+	wavestats/q/R=[StartBase,StopBase] AvgQA_Sess1
 	
 	duplicate AvgQA_Sess1, AvgQA_Sess1_Base0
 	
-	AvgQA_Sess1_Base0 += V_min
+	AvgQA_Sess1_Base0 -= V_avg
 	
-	wavestats/q AvgQA_Sess6
+	wavestats/q/R=[StartBase,StopBase] AvgQA_Sess6
 	
 	duplicate AvgQA_Sess6, AvgQA_Sess6_Base0
 	
-	AvgQA_Sess6_Base0 += V_min
+	AvgQA_Sess6_Base0 -= V_avg
 	
 	
 	//Calculate Final Amplitudes
@@ -52,13 +55,12 @@ Function FastSlowComponent(wave AvgQA_Sess1, wave AvgQA_Sess6, wave avg_time)
 	
 	//Calculate Slow component
 	
-	duplicate/r=[0, Middle] AvgQA_Sess6_Base0, Slow_O0_Sess6
 	duplicate/r=[Middle+1, length] AvgQA_Sess6_Base0, Slow_O1_Sess6
 	
-	duplicate/r=[0, Middle] AvgQA_Sess6_Base0, Slow_O0_Sess1
+	duplicate/r=[Middle+1, length] AvgQA_Sess6_Base0, Slow_O0_Sess1
 	duplicate/r=[Middle+1, length] AvgQA_Sess6_Base0, Slow_O1_Sess1
 	
-	Slow_O0_Sess1 *= (FAmpO0Sess1/FAmpO0Sess6)
+	Slow_O0_Sess1 *= (FAmpO0Sess1/FAmpO1Sess6)
 	Slow_O1_Sess1 *= (FAmpO1Sess1/FAmpO1Sess6)
 	
 	
@@ -74,7 +76,7 @@ Function FastSlowComponent(wave AvgQA_Sess1, wave AvgQA_Sess6, wave avg_time)
 	
 	Fast_O1_Sess1 = AvgQA_O1_Sess1 - Slow_O1_Sess1
 	
-	setscale/P x,0,delta, Slow_O1_Sess6,Slow_O1_Sess1,AvgQA_O1_Sess1, Fast_O1_Sess1
+	setscale/P x,0,delta, Slow_O1_Sess6,Slow_O1_Sess1,AvgQA_O1_Sess1, Fast_O1_Sess1, Slow_O0_Sess1
 	killwaves timex0
 	
 END

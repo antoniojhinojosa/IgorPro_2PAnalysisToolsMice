@@ -19,8 +19,9 @@ function AvgTrialSeparateOpto(wave QA,wave timexO0, wave timexO1,wave avg_time,v
 variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
 variable Delay = 0.5
 variable AmpWindow = 2
-Variable FilterOn = 0 	//0 to remove the SD filter temporarily
-
+Variable FilterOn = 0	//0 to remove the SD filter temporarily
+Variable Pthreshold = 0.05
+ 	
 variable i, j
 variable delta=DimDelta(QA, 0) 
 variable nStimO0 = dimsize(timexO0,0)
@@ -120,7 +121,7 @@ for (j=0; j<nROI; j+=1)
 	
 
 //Calculate T-test for initial amplitude in all Trials
-StatsTTest/ALPH=0.05/q  IniAmpO0,IniAmpO1
+StatsTTest/ALPH=(Pthreshold)/q  IniAmpO0,IniAmpO1
 
 wave W_StatsTTest
 
@@ -233,7 +234,7 @@ Function SeparateTrialAvgOpto(wave AVGTrial_QA, wave QA, wave OptoTestROI)
 
 END
 //This function calculates initial amplitude, final amplitude (Average and Maximum) and AI. It does it substracting the baseline of the ISI of each tr
-//Input: Loco and No Loco QA trial averages and timewave of one trial.
+//Input:QA traces of Inc, Dec and NS; and timewave.
 //Initial amplitude measured during 2 seconds starting 0.5 seconds after onset of stimulus.
 //Final amplitude measured during 2 seconds starting 2 seconds before offset of stimulus.
 //AI=(Initial Amp- Final Amp)/(Initial Amp + Final Amp)
@@ -374,7 +375,7 @@ end
 
 Function FilterAIValue(wave QA_Avg, wave ROIData)
 
-	variable nROI = dimsize(QA_Avg,0)
+	variable nROI = dimsize(QA_Avg,1)
 	variable i
 	
 	for(i=0;i<nROI;i+=1)
