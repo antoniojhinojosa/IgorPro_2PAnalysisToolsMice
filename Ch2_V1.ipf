@@ -111,7 +111,9 @@ function times(timewave)
 	//wave w_ExpNumber
 	//string s_expNumber = "timex_"+w_ExpNumber[0]
 	//string name ="timex_"+ s_expNumber
-	findlevels/q/DEST=tim timewave 700
+	wavestats/q timewave
+	variable threshold = V_max/2
+	findlevels/q/DEST=tim timewave threshold
 
 	
 	duplicate/o tim t1, t2

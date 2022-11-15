@@ -18,7 +18,8 @@ variable Delay = 0.5
 Variable FilterOn = 0 	//0 to remove the SD filter temporarily
 
 variable i, j
-variable delta=DimDelta(QA, 0) 
+variable delta=DimDelta(QA, 0)
+variable halftime = round((2*prepostStim + 10)*1/delta)+1
 variable nStimO0 = dimsize(timexO0,0)
 variable nStimO1 = dimsize(timexO1,0)
 variable nROI = dimsize(QA,1)
@@ -39,10 +40,6 @@ variable stopAvg = x2pnt(QA, timex0[1]+prepostStim)
 duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
 duplicate/o/free AVG_QAO0, AVG_QAO1
 variable condsize = dimsize(AVG_QAO1,0)
-//Correct for timex inconsistencies
-if(condsize != trialsize/2 )
-	Redimension/N=(condsize-1) AVG_QAO1
-endif
 
 wave AVGTrial_QA, AVGTrial_QA2
 make/o/n=(trialsize) AVGTrial_QA
@@ -61,6 +58,12 @@ for (j=0; j<nROI; j+=1)
 		variable stop = x2pnt(QA, timexO0[i+(NumTimexCond-1)]+prepostStim) 
 		duplicate/o/R=[start, stop][] QAROI tempQA
 		setscale/P x,0,delta, tempQA
+		//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
+		variable tempQAlen = dimsize(tempQA,0)
+		if(tempQAlen < halftime)
+			insertpoints/V=(tempQA[tempQAlen-1]) tempQAlen, 1, tempQA
+		endif
+
 		AVG_QAO0 += tempQA[p]
 	endfor
 	AVG_QAO0 /=(nStimO0/2)
@@ -73,7 +76,13 @@ for (j=0; j<nROI; j+=1)
 		stop = x2pnt(QAROI, timexO1[i+(NumTimexCond-1)]+prepostStim) 
 		duplicate/o/R=[start, stop][] QAROI tempQA1
 		setscale/P x,0,delta, tempQA1
-		//tempQsize = dimsize(tempQA1,0)
+		//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
+		variable tempQA1len = dimsize(tempQA1,0)
+		if(tempQA1len < halftime)
+			insertpoints/V=(tempQA1[tempQA1len-1]) tempQA1len, 1, tempQA1
+		endif
+
+
 
 		AVG_QAO1 += tempQA1[p]
 	endfor
