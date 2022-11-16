@@ -35,8 +35,8 @@ endif
 times(avg_time)
 wave timex0
 
-variable startAvg = x2pnt(QA, timex0[0]-prepostStim)	
-variable stopAvg = x2pnt(QA, timex0[1]+prepostStim) 
+variable startAvg = 0	
+variable stopAvg = halftime-1
 duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
 duplicate/o/free AVG_QAO0, AVG_QAO1
 variable condsize = dimsize(AVG_QAO1,0)
