@@ -62,6 +62,8 @@ for (j=0; j<nROI; j+=1)
 		variable tempQAlen = dimsize(tempQA,0)
 		if(tempQAlen < halftime)
 			insertpoints/V=(tempQA[tempQAlen-1]) tempQAlen, 1, tempQA
+		elseif(tempQAlen > halftime)
+			deletepoints tempQAlen-1, 1, tempQA
 		endif
 
 		AVG_QAO0 += tempQA[p]
@@ -80,6 +82,8 @@ for (j=0; j<nROI; j+=1)
 		variable tempQA1len = dimsize(tempQA1,0)
 		if(tempQA1len < halftime)
 			insertpoints/V=(tempQA1[tempQA1len-1]) tempQA1len, 1, tempQA1
+		elseif(tempQA1len > halftime)
+			deletepoints tempQA1len-1, 1, tempQA1
 		endif
 
 

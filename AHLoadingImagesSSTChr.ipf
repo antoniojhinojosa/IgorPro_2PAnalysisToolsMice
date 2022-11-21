@@ -43,10 +43,14 @@ Function AnalysisSSTChr()
 		variable avg_time1len = dimsize(avg_time1,0)
 		if(avg_time1len < halftime)
 			insertpoints/V=(avg_time1[avg_time1len-1]) avg_time1len, 1, avg_time1
+		elseif(avg_time1len > halftime)
+			deletepoints avg_time1len-1, 1, avg_time1
 		endif
 		variable avg_time2len = dimsize(avg_time2,0)
 		if(avg_time2len < halftime)
 			insertpoints/V=(avg_time2[avg_time2len-1]) avg_time2len, 1, avg_time2
+		elseif(avg_time2len > halftime)
+			deletepoints avg_time2len-1, 1, avg_time2
 		endif
 		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
 
