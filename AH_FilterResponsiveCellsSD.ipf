@@ -100,7 +100,7 @@ for (j=0; j<nROI; j+=1)
 	endif
 	
 //Measure STDev in No Opto bit
-	variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(PrepostStim-4))
+	variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(prepostStim-4))
 	variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
 	variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
 	variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1])
@@ -114,6 +114,8 @@ for (j=0; j<nROI; j+=1)
 	wavestats/Q/r=[startbase, stopbase] AVG_QA
 	variable baseStDev= V_sdev
 	variable baseAvg = V_avg
+	Variable StDevFactor = 3
+	
 	wavestats/Q/r=[startStim, stopStim] AVG_QA
 	variable StimStDev= V_sdev
 	variable StimAvg = V_Avg
@@ -121,11 +123,12 @@ for (j=0; j<nROI; j+=1)
 	variable OptoStDev= V_sdev
 	variable OptoAvg = V_avg
 	
+//Correct baseline
 
-	
-	Variable StDevFactor = 3
-	
-	//Concatenate all ROIs
+	AVG_QA += -baseAvg
+
+
+//Concatenate all ROIs
 	Concatenate/o/np=1 {AVGTrial_QA, AVG_QA} , AVGTrial_QA2
 	variable ROIgrowsize = dimsize(AVGTrial_QA2,1)
 	make/o/n=(trialsize,ROIgrowsize) AVGTrial_QA
@@ -346,6 +349,8 @@ variable LenAll=dimsize(All,0)
 variable deltat=dimdelta(All,0)
 variable LenROIs=dimsize(All,1)
 
+Make/o/n=(3,LenROIs) ROI_list =0
+
 // Big Loop through all ROIs
 
 
@@ -362,12 +367,15 @@ FOR (i=0;i<LenROIs;i+=1)
 	if ((List_Corr_LOCO_Pvalues[i] > sigpvalue) && (List_Corr_LOCO_Pvalues[i] < (1-sigpvalue)))
 			InsertPoints/M=0 (dimsize(ROI_list_Corr_NS,0)),1, ROI_list_Corr_NS
 			ROI_list_Corr_NS[dimsize(ROI_list_Corr_NS,0)-1]=i
+			ROI_list[1][i] = 1
 	elseif ((List_Corr_LOCO_Pvalues[i] < sigpvalue) && List_Corr_LOCO_CCvalues[i]>=0)
 			InsertPoints/M=0 (dimsize(ROI_list_Corr_pos,0)),1, ROI_list_Corr_pos
 			ROI_list_Corr_pos[dimsize(ROI_list_Corr_pos,0)-1]=i
+			ROI_list[0][i] = 1
 	elseif ( (List_Corr_LOCO_Pvalues[i]< sigpvalue) && List_Corr_LOCO_CCvalues[i]<0)
 			InsertPoints/M=0 (dimsize(ROI_list_Corr_neg,0)),1, ROI_list_Corr_neg
 			ROI_list_Corr_neg[dimsize(ROI_list_Corr_neg,0)-1]=i
+			ROI_list[2][i] = 1
 	endif
 ENDFOR
 
