@@ -10,7 +10,7 @@
 
 Function CountResponsiveCells()
     DFREF startingDFR = root:
-    Variable NumberofFOV = 8
+    Variable NumberofFOV = 10
     Variable startingFOV = 1
     variable l
     
@@ -20,8 +20,8 @@ Function CountResponsiveCells()
     Variable i, h=0, j, k
     Variable numDataFolders = CountObjectsDFR(startingDFR, 4)
     make/o/t/n=(numDataFolders) ExperimentFolders
-    String FolderNameContains = "root:Sess7_W"
-    String WaveNameContains1 = "QA_Norx2_Avg"
+    String FolderNameContains = "root:Sess1"
+    String WaveNameContains1 = "QA_Norx2_AvgLoco"
   	
     String WaveNameContains2 = "QA_Nor_ori" + num2str(l)
     String WaveNameContains3 = num2str(l)
@@ -109,5 +109,79 @@ Function CountResponsiveCells()
 	Killwaves tempNoNaNs, ExperimentFolders
 
 	endfor
+
+End
+
+
+//This function search for waves containing a name in all the folders of an experiment.
+//Then it simply counts the number of cells that are responsive in QA_Norx2_AvgLoco, nothing else.
+//Output:Values of responsive or total cells for those waves.
+
+
+Function CountResponsiveCellsSimple()
+    DFREF startingDFR = root:
+    make/o/n=(0) ResponsiveCellWave
+      
+    
+    Variable level = 1
+    Variable i, h=0, j, k
+    Variable numDataFolders = CountObjectsDFR(startingDFR, 4)
+    make/o/t/n=(numDataFolders) ExperimentFolders
+    String FolderNameContains = "root:Sess7"
+    String WaveNameContains1 = "QA_Norx2_AvgLoco"
+  	
+ 
+//Loop through all data folders and save their names  
+	for(i=0; i<numDataFolders; i+=1)
+       String dfName = GetIndexedObjNameDFR(startingDFR, 4, i)
+       
+       if (strlen(dfName) == 0)
+           break
+       endif
+       
+       DFREF dfr = startingDFR:$dfName
+       String path = GetDataFolder(1, dfr)
+       if(strsearch(path, FolderNameContains, 0) == 0)
+       	ExperimentFolders[h] = path
+       	h+=1
+       endif
+  
+	endfor
+	Deletepoints h, numDataFolders-h, ExperimentFolders
+	Sort/A=1 ExperimentFolders, ExperimentFolders
+	
+//Loop through all the data folders to gather data
+	for(j=0; j<h; j+=1)
+		String Folder = ExperimentFolders[j]
+		DFREF testdfr = $Folder
+		Variable numWaves = CountObjectsDFR(testdfr, 1)
+		
+//Loop through all waves
+		for(k=0; k<numWaves; k+=1)
+			String waveName1 = GetIndexedObjNameDFR(testdfr, 1, k)
+//Find responsive cells and save the number to a wave
+		if(strsearch(waveName1, WaveNameContains1, 0) == 0)
+			String CompletePathWave = Folder + waveName1
+			duplicate/o/r=(0)() $CompletePathWave, tempNoNaNs
+			MatrixTranspose tempNoNaNs
+			redimension/n=-1 tempNoNaNs
+			wavetransform zapNaNs, tempNoNaNs
+			variable NumRespCells = dimsize(tempNoNaNs, 0)
+			
+			Redimension/N=(dimsize(ResponsiveCellWave, 0)+1) ResponsiveCellWave	//Appending a new value to an existing wave
+			ResponsiveCellWave[dimsize(ResponsiveCellWave,0)-1] = NumRespCells
+			
+		endif
+		
+		endfor
+	
+	
+//Kill waves
+	//Sort/A=1 ResponsiveCellFOVNames, ResponsiveCellFOVNames,ResponsiveCellWave
+	Killwaves tempNoNaNs
+
+	endfor
+	
+	killwaves ExperimentFolders
 
 End
