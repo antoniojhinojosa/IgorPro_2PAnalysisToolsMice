@@ -187,7 +187,7 @@ for (i=0; i<ConditionListLength; i+=1)
 	duplicate/o $AVG_QAString, AVG_QA
 	setscale/P x,0,delta, AVG_QA
 	variable nROI = dimsize(AVG_QA,1)
-	make/o/d/n=(nROI,13) ROIData
+	make/o/d/n=(nROI,15) ROIData
 	variable nullROIAI=0
 
 	for (j=0; j<nROI; j+=1)	
@@ -248,15 +248,22 @@ for (i=0; i<ConditionListLength; i+=1)
 				ROIData[j][9] = MaxNoOpto_B
 				ROIData[j][10] = Avg10NoOpto
 				ROIData[j][11] = AINoOpto
-				ROIData[j][12] = SDBase
+				//Add Ratio of Amplitudes and Delta AI to ROIData
 				
+				ROIData[j][12] = AvgOpto_A-AvgNoOpto_A
+				ROIData[j][13] = AvgOpto_B-AvgNoOpto_B
+				ROIData[j][14] = AIOpto-AINoOpto
+
 				SetDimLabel 1, 6, AvgIni_NoOpto, ROIData
 				SetDimLabel 1, 7, MaxIni_NoOpto, ROIData
 				SetDimLabel 1, 8, AvgFin_NoOpto, ROIData
 				SetDimLabel 1, 9, MaxFin_NoOpto, ROIData
 				SetDimLabel 1, 10, AvgAmp_NoOpto, ROIData
 				SetDimLabel 1, 11, AI_NoOpto, ROIData
-				SetDimLabel 1, 12, SDBaseline, ROIData
+				SetDimLabel 1, 12, DeltaIniAmp, ROIData
+				SetDimLabel 1, 13, DeltaFinAmp, ROIData
+				SetDimLabel 1, 14, DeltaAI, ROIData
+				
 			
 	//Restrict to AI between 1 and -1
 				if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)

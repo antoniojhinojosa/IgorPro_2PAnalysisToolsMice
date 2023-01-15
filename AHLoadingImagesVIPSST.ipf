@@ -17,6 +17,7 @@ Function AnalysisVIPFlip()
 	variable optoonoff = 1			//1 if there is Opto condition, 0 if there isn't
 	variable CorrectBaseline = 0
 	variable prepostStim = 10
+	variable stimTime = 10
 	
 	variable i, j
 	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
@@ -67,8 +68,22 @@ Function AnalysisVIPFlip()
 //Calculate Avg_time
 		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
 		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
+		variable delta = dimdelta(avg_time1,0)
+		//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
+		variable halftime = round((2*prepostStim + stimTime)*1/delta)+1
+		variable avg_time1len = dimsize(avg_time1,0)
+		if(avg_time1len < halftime)
+			insertpoints/V=(avg_time1[avg_time1len-1]) avg_time1len, 1, avg_time1
+		elseif(avg_time1len > halftime)
+			deletepoints avg_time1len-1, 1, avg_time1
+		endif
+		variable avg_time2len = dimsize(avg_time2,0)
+		if(avg_time2len < halftime)
+			insertpoints/V=(avg_time2[avg_time2len-1]) avg_time2len, 1, avg_time2
+		elseif(avg_time2len > halftime)
+			deletepoints avg_time2len-1, 1, avg_time2
+		endif
 		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
-		variable delta = dimdelta(avg_time,0)
 		setscale/P x,0,delta, avg_time
 
 //Filter Responsive ROIs and calculate average of trials
