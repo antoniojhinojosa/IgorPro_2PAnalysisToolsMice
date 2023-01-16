@@ -42,15 +42,19 @@ Function AnalysisSSTChr()
 		variable halftime = round((2*prepostStim + stimTime)*1/delta)+1
 		variable avg_time1len = dimsize(avg_time1,0)
 		if(avg_time1len < halftime)
-			insertpoints/V=(avg_time1[avg_time1len-1]) avg_time1len, 1, avg_time1
+			variable diff = halftime - avg_time1len
+			insertpoints/V=(avg_time1[avg_time1len-1]) avg_time1len, diff, avg_time1
 		elseif(avg_time1len > halftime)
-			deletepoints avg_time1len-1, 1, avg_time1
+			diff = avg_time1len - halftime
+			deletepoints avg_time1len-1, diff, avg_time1
 		endif
 		variable avg_time2len = dimsize(avg_time2,0)
 		if(avg_time2len < halftime)
-			insertpoints/V=(avg_time2[avg_time2len-1]) avg_time2len, 1, avg_time2
+			diff = halftime - avg_time2len
+			insertpoints/V=(avg_time2[avg_time2len-1]) avg_time2len, diff, avg_time2
 		elseif(avg_time2len > halftime)
-			deletepoints avg_time2len-1, 1, avg_time2
+			diff = avg_time2len - halftime
+			deletepoints avg_time2len-1, diff, avg_time2
 		endif
 		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
 

@@ -5,14 +5,14 @@
 
 Function LoadingSuite2P()
 	//Find FOV folders in root path
-	String pathroot = "C:Data:M46:20191015"
+	String pathroot = "E:SST_Chrimson_Matlab_processed:22_12_17_8167:2022_12_17_8167:8167:2022_12_17"
 	newpath/o S_path, pathroot
 	String Directories = IndexedDir(S_path, -1, 0)
 	wave/t WaveFOV = ListToTextWave(Directories, ";")
 	Variable NumFields = dimsize(WaveFOV, 0)
 	Variable i
 	string expcode = "ori"
-	string filename, pathstr, RegPlaneStr, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr
+	string filename, pathstr, RegPlaneStr, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr, timewaveStr, timewaveChStr
 
 	for (i=0;i<NumFields;i+=1)
 
@@ -45,10 +45,18 @@ Function LoadingSuite2P()
 		String USWave1 = filename + FOVIndex + "_Ch1_nr"			//Waves I don´t use
 		String USWave2 = filename + FOVIndex + "_Ch1_nr_sqr"
 		String USWave3 = filename + FOVIndex + "_Ch1_nr_sqrROI"
+		//Load raw images and calculate timewave trace
+		timewaveChStr = filename + FOVIndex + "_Ch3.tif"
+		AutoLoadScanImage(pathroot, timewaveChStr)
+		timewaveChStr = filename + FOVIndex + "_Ch3"
+		average($timewaveChStr)
+		wave Ch3Loco_AvUni
+		timewaveStr= "timewave_" + expcode + FOVIndex
+		Rename Ch3Loco_AvUni, $timewaveStr
 	//Load raw images and calculate loco trace
-		LocoChStr = filename + FOVIndex + "_Ch3.tif"
+		LocoChStr = filename + FOVIndex + "_Ch4.tif"
 		AutoLoadScanImage(pathroot, LocoChStr)
-		LocoChStr = filename + FOVIndex + "_Ch3"
+		LocoChStr = filename + FOVIndex + "_Ch4"
 		average($LocoChStr)
 		wave Ch3Loco_AvUni
 		Locotocm_s(Ch3Loco_AvUni) //Transform Loco from intensity values to cm/s
@@ -59,11 +67,12 @@ Function LoadingSuite2P()
 		variable delta = 0.1647446457990115
 		SetScale/P x 0, delta,"", $LocoStr
 		SetScale/P x 0, delta,"", $DFF0Str2
+		SetScale/P x 0, delta,"", $timewaveStr
 
 	//KillWaves
 		killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
 		killdatafolder/z Tag0
-		killwaves/z $USWave1, $USWave2, $USWave3, $LocoChStr
+		killwaves/z $USWave1, $USWave2, $USWave3, $LocoChStr, $timewaveChStr
 
 	endfor
 end
