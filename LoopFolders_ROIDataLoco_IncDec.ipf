@@ -19,11 +19,11 @@ Function GatherROIDataIncDec()
     
 	
 //Name of folders and waves you want to find
-	String FolderNameContains = "root:session12"
-	String SessionNumber = "12"
+	String FolderNameContains = "root:session1"
+	String SessionNumber = "1"
    String WaveNameContains1 = "ROIData_ori"
-   Variable ConditionNum = 3
-   Make/O/N=(ConditionNum)/T ConditionList ={"Dec", "Inc", "NS"}
+   Variable ConditionNum = 4
+   Make/O/N=(ConditionNum)/T ConditionList ={"Dec", "Inc", "NS", ""}
    
    Variable FilterSize = 20, FilterContrast = 1, FilterLED = 0, FilterDate = date2secs(2020,02,06)
    Variable ColumnSize = 3, ColumnContrast = 4, ColumnLED = 2
@@ -131,7 +131,12 @@ Function GatherROIDataIncDec()
 	MoveWave FilteredROIData, root:AllDataLoco:
 	SetDataFolder root:AllDataLoco:
 	
-	String FileName = "ROIData_" + ConditionList[i] + "Sess" + SessionNumber
+	if(i != 3)
+		String FileName = "ROIData_" + ConditionList[i] + "Sess" + SessionNumber
+	else
+		FileName = "ROIData_" + "Pop" + "Sess" + SessionNumber
+	endif
+	
 	
 	Rename FilteredROIData, $Filename
 	killvariables Day, Month, Year

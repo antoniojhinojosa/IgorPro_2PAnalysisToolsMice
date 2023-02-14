@@ -14,11 +14,11 @@ Function LoopDataQAAvg_IncDec()
     make/free/t/n=(numDataFolders) ExperimentFolders
     
 //Name of folders and waves you want to find
-    String FolderNameContains = "root:session12"
-    String SessionNumber = "12"
+    String FolderNameContains = "root:session1"
+    String SessionNumber = "1"
     String WaveNameContains = "QA_Norx2_Avg"
-    Variable ConditionNum = 3
-    Make/O/N=(ConditionNum)/T ConditionList ={"Dec", "Inc", "NS"}
+    Variable ConditionNum = 4
+    Make/O/N=(ConditionNum)/T ConditionList ={"Dec", "Inc", "NS", ""}
  
 //Loop through all data folders and save their names  
 	for(i=0; i<numDataFolders; i+=1)
@@ -78,10 +78,15 @@ Function LoopDataQAAvg_IncDec()
 		setscale/P x,0,delta, QA_Nor_SEMSess
 			
 		Killwaves QA_Norx2_AvgAll
-		
-		String QAAllStr = "QA_Norx2_AvgAll" + ConditionList[i] + SessionNumber
-		String QAAvgStr = "QA_Nor_AvgSess" + ConditionList[i] + SessionNumber
-		String QASEMStr = "QA_Nor_SEMSess" + ConditionList[i] + SessionNumber
+		if(i != 3)
+			String QAAllStr = "QA_Norx2_AvgAll" + ConditionList[i] + SessionNumber
+			String QAAvgStr = "QA_Nor_AvgSess" + ConditionList[i] + SessionNumber
+			String QASEMStr = "QA_Nor_SEMSess" + ConditionList[i] + SessionNumber
+		else
+			QAAllStr = "QA_Norx2_AvgAll" + "Pop" + SessionNumber
+			QAAvgStr = "QA_Nor_AvgSess" + "Pop" + SessionNumber
+			QASEMStr = "QA_Nor_SEMSess" + "Pop" + SessionNumber
+		endif
 		
 		MoveWave QANoNaNs, root:AllDataLoco:
 		MoveWave QA_Nor_AvgSess, root:AllDataLoco:
