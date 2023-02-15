@@ -341,10 +341,10 @@ for (i=0; i<ConditionListLength; i+=1)
 				ROIData[j][10] = mean(Avg10NoOpto)
 				ROIData[j][11] = mean(AINoOpto)
 				
-				//Add Ratio of Amplitudes and Delta AI to ROIData
+				//Add Delta of Amplitudes and Delta AI to ROIData
 				
-				ROIData[j][12] = mean(AvgOpto_A)/mean(AvgNoOpto_A)
-				ROIData[j][13] = mean(AvgOpto_B)/mean(AvgNoOpto_B)
+				ROIData[j][12] = mean(AvgOpto_A)-mean(AvgNoOpto_A)
+				ROIData[j][13] = mean(AvgOpto_B)-mean(AvgNoOpto_B)
 				ROIData[j][14] = mean(AIOpto)-mean(AINoOpto)
 				
 				SetDimLabel 1, 6, AvgIni_NoOpto, ROIData
@@ -353,8 +353,8 @@ for (i=0; i<ConditionListLength; i+=1)
 				SetDimLabel 1, 9, MaxFin_NoOpto, ROIData
 				SetDimLabel 1, 10, AvgAmp_NoOpto, ROIData
 				SetDimLabel 1, 11, AI_NoOpto, ROIData
-				SetDimLabel 1, 12, RatioIniAmp, ROIData
-				SetDimLabel 1, 13, RatioFinAmp, ROIData
+				SetDimLabel 1, 12, DeltaIniAmp, ROIData
+				SetDimLabel 1, 13, DeltaFinAmp, ROIData
 				SetDimLabel 1, 14, DeltaAI, ROIData
 				
 			endif

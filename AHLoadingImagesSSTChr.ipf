@@ -24,7 +24,7 @@ Function AnalysisSSTChr()
 	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
 	wave/t WaveFOV = ListToTextWave(ListofFOV, ";")
 	Variable NumFields = dimsize(WaveFov, 0)
-	string filename, pathstr, pathstr2, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr
+	string filename, pathstr, pathstr2, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr, timewaveStr, timexStr
 
 	
 	for (j=0;j<NumFields;j+=1)
@@ -32,8 +32,11 @@ Function AnalysisSSTChr()
 		i = str2num(FOVName[10,strlen(FOVName)])
 		DFF0Str2= "QA_Nor_ori" + num2str(i)
 		LocoStr= "Loco_ori" + num2str(i)
-		wave timewave_ori
-		wave timex_ori
+		timewaveStr= "timewave_ori" + num2str(i)
+		timexStr = "timex_ori" + num2str(i)
+		wave timewave_ori = $timewaveStr
+		wave timex_ori = $timexStr
+		
 //Calculate Avg_time
 		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[0]-prepostStim),x2pnt($DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
 		duplicate/o/R=[x2pnt($DFF0Str2,timex_ori[2]-prepostStim),x2pnt($DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
@@ -73,7 +76,7 @@ Function AnalysisSSTChr()
 			rename OptoTestROI, $OptoTestString
 		
 //Filter stimulus correlation
-			removeOpto2($DFF0Str2, timex_ori,timewave_ori)
+			removeOpto2($DFF0Str2, timex_ori, timewave_ori)
 			wave timewaveO0
 			wave QAO0
 			Correlation_linear(timewaveO0, $DFF0Str2, QAO0)
@@ -219,9 +222,9 @@ Function AnalysisSSTChr()
 	endfor
 
 //Kill waves
-	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie
-	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, timewaveO0, QAO0 avg_time1, avg_time2
-	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos
+	killwaves/Z Ch3Loco_Av, destFrame, DFF_S2p, ExcluderegMovie, Histo, QA_NP_S2p, QA_S2p, ROI, tempFrame, tempFrameMovie, tempMovie, W_StatsTTest
+	killwaves/z tempQA, tempQATrial, temptimeTrial, AVGTrial_QA, All, timewaveO0, timewaveO0, QAO0 avg_time1, avg_time2, timex_O0, timex_O1
+	killwaves/z ROI_list_Corr_neg, ROI_list_Corr_NS, ROI_list_Corr_pos, ROI_list
 	killwaves/z QA_OptoDec, QA_OptoInc,QA_OptoNS, IniAmpO0, IniAmpO1, QA_OptoInc, QA_OptoDec, QA_OptoNS
 	killvariables/A
 end

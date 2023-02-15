@@ -1,6 +1,7 @@
 ﻿#pragma TextEncoding = "UTF-8"
 #pragma rtGlobals=3		// Use modern global access method and strict wave access.
 
+
 Function FastSlowComponent(wave AvgQA_Sess1, wave AvgQA_Sess6, wave avg_time)
 
 	times(avg_time)
@@ -60,7 +61,7 @@ Function FastSlowComponent(wave AvgQA_Sess1, wave AvgQA_Sess6, wave avg_time)
 	duplicate/r=[Middle+1, length] AvgQA_Sess6_Base0, Slow_O0_Sess1
 	duplicate/r=[Middle+1, length] AvgQA_Sess6_Base0, Slow_O1_Sess1
 	
-	Slow_O0_Sess1 *= (FAmpO0Sess1/FAmpO1Sess6)
+	Slow_O0_Sess1 *= (FAmpO0Sess1/FAmpO0Sess6)
 	Slow_O1_Sess1 *= (FAmpO1Sess1/FAmpO1Sess6)
 	
 	

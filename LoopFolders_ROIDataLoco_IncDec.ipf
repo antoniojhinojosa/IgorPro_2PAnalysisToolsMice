@@ -1,0 +1,148 @@
+﻿#pragma TextEncoding = "UTF-8"
+#pragma rtGlobals=3		// Use modern global access method and strict wave access.
+
+//This function searchs for waves containing a name in all the folders of an experiment.
+//Then it finds ROIDataLoco files with Amp and AI and concatenates them.
+//Filter can change: now is size 20 and contrast 1, and only no NaNs.
+//It also process in batch all the folders with AnalysisVIPFlip() function.
+//Output: Concatenated wave named after the filters used.
+			//Average Loco of No Opto bit.
+
+
+Function GatherROIDataIncDec()
+    DFREF startingDFR = root:
+    
+    Variable level = 1
+    Variable i, h=0, j, k
+    Variable numDataFolders = CountObjectsDFR(startingDFR, 4)
+    make/free/t/n=(numDataFolders) ExperimentFolders
+    
+	
+//Name of folders and waves you want to find
+	String FolderNameContains = "root:session1"
+	String SessionNumber = "1"
+   String WaveNameContains1 = "ROIData_ori"
+   Variable ConditionNum = 4
+   Make/O/N=(ConditionNum)/T ConditionList ={"Dec", "Inc", "NS", ""}
+   
+   Variable FilterSize = 20, FilterContrast = 1, FilterLED = 0, FilterDate = date2secs(2020,02,06)
+   Variable ColumnSize = 3, ColumnContrast = 4, ColumnLED = 2
+    
+
+
+
+//Loop through all data folders and save their names
+	for(i=0; i<numDataFolders; i+=1)
+       String dfName = GetIndexedObjNameDFR(startingDFR, 4, i)
+       
+       if (strlen(dfName) == 0)
+           break
+       endif
+       
+       DFREF dfr = startingDFR:$dfName
+       String path = GetDataFolder(1, dfr)
+       if(strsearch(path, FolderNameContains, 0) == 0)
+       	ExperimentFolders[h] = path
+       	h+=1
+       endif
+  
+	endfor
+	Deletepoints h, numDataFolders-h, ExperimentFolders
+	Sort/A=1 ExperimentFolders, ExperimentFolders
+
+//Loop through Inc, Dec, NS.
+	for(i=0; i <ConditionNum; i+=1)
+		String WaveNameContains2 = WaveNameContains1 + ConditionList[i] + "*"
+		wave FilteredROIData
+		
+//Loop through all the data folders to gather data
+		for(j=0; j<h; j+=1)
+			String Folder = ExperimentFolders[j]
+			DFREF testdfr = $Folder
+			
+			SetDataFolder Folder
+			//AnalysisVIPFlip()
+			
+			Variable strDa = strlen(Folder)
+			Variable/g Year = str2num(Folder[strDa-9,strDa-6]), Month = str2num(Folder[strDa-5,strDa-4]), Day = str2num(Folder[strDa-3,strDa-2])
+			
+			make/free/n=(0,3)	DateWave ={{Year},{Month},{Day}}
+			make/free/n=(0) NumberOriLoco
+			
+			//Loop through all waves
+			String PreROIDataList = wavelist(WaveNameContains2, ";", "")
+			String ROIDataList = SortList(PreROIDataList, ";", 16)
+			Variable numWaves = ItemsInList(ROIDataList)
+			for(k=0; k<numWaves; k+=1)
+				String waveName1 = StringFromList(k, ROIDataList)
+				
+			//Find ROIData and gather all the data
+				String CompletePathWave = Folder + waveName1
+				wave tempROIData = $CompletePathWave
+				Variable Size = tempROIData[0][ColumnSize]
+				Variable Contrast = tempROIData[0][ColumnContrast]
+				Variable LED = tempROIData[0][ColumnLED]
+				
+				//if(Size == FilterSize && Contrast >= FilterContrast)								//Filter
+					variable l
+					variable ROIDataSize = dimsize(tempROIData,0)
+					
+					//Loop through all rows
+					for(l=0; l<ROIDataSize; l+=1)
+					
+						Variable AINoOpto = tempROIData[l][14]
+						
+						if(numtype(AINoOpto)!=2)
+							duplicate/free/r=(l)() tempROIData, tempROI
+							//Change date in seconds to separate year month and day
+							Deletepoints/M=1 0, 1, tempROI
+							InsertPoints/M=1 0, 3, tempROI
+							tempROI[0][0] =Year
+							tempROI[0][1] =Month
+							tempROI[0][2] =Day
+	
+							concatenate/np=0 {tempROI}, FilteredROIData
+							
+						endif
+					endfor
+				
+			//Gather numbers of Oris and AI No Opto
+				variable NumOri =str2num(waveName1[strlen(WaveNameContains2)-1,strlen(WaveName1)-1])
+				Redimension/N=(dimsize(NumberOriLoco, 0)+1) NumberOriLoco
+				NumberOriLoco[dimsize(NumberOriLoco,0)-1] = NumOri
+				
+				
+				//endif																										//Filter
+			
+	
+			endfor
+		
+		endfor
+	
+	
+//Save in a new folder and name file
+	SetDimLabel 1, 0, Year, FilteredROIData
+	SetDimLabel 1, 1, Month, FilteredROIData
+	SetDimLabel 1, 2, Day, FilteredROIData
+
+	if(DataFolderExists("root:AllDataLoco") == 0)
+		NewDataFolder root:AllDataLoco
+	endif
+	MoveWave FilteredROIData, root:AllDataLoco:
+	SetDataFolder root:AllDataLoco:
+	
+	if(i != 3)
+		String FileName = "ROIData_" + ConditionList[i] + "Sess" + SessionNumber
+	else
+		FileName = "ROIData_" + "Pop" + "Sess" + SessionNumber
+	endif
+	
+	
+	Rename FilteredROIData, $Filename
+	killvariables Day, Month, Year
+	SetDataFolder root:
+	
+	endfor
+	killwaves/z ConditionList
+
+End
