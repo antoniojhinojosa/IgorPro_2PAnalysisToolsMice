@@ -137,7 +137,7 @@ Function GatherROIDataIncDec()
 		FileName = "ROIData_" + "Pop" + "Sess" + SessionNumber
 	endif
 	
-	
+	setscale/P x,0,1, FilteredROIData
 	Rename FilteredROIData, $Filename
 	killvariables Day, Month, Year
 	SetDataFolder root:
