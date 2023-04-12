@@ -14,7 +14,7 @@
 //Output: QA and timex of Loco and No Loco periods and Opto and No Opto separated.
 
 
-function SortLocoTrialsTreadmill(wave QA,wave Loco,wave timex)
+function SortLocoTrialsTreadmill(wave QA,wave Loco,wave timex, variable optoonoff)
 
 variable i
 variable delta=DimDelta(Loco, 0)
@@ -22,7 +22,13 @@ variable nStim = dimsize(timex,0)
 variable nROI = dimsize(QA,1)
 variable ExpLength = dimsize(QA,0)
 String wavename = NameofWave(Loco)
-variable NumTimexTrial = 4
+variable NumTimexTrial
+if(optoonoff == 1)
+	NumTimexTrial = 4
+elseif(optoonoff == 0)
+	NumTimexTrial = 2
+endif
+	
 variable NumTimexCond = 2
 variable PrestimX = 10
 variable LocoPermissivity = 0.2 	//In % of stimulus length
@@ -47,10 +53,12 @@ for (Opto=0; Opto<2; Opto+=1)
 	
 //Calculate sum of Speed bins in Opto and No Opto
 	for(i=0; i<nStim; i+=NumTimexTrial)
-		if(Opto == 0)
+		if(Opto == 0 && optoonoff == 1)
 			Variable Onset = i+NoOptoIni
-		else
+		elseif(Opto == 1 && optoonoff == 1)
 			Onset = i+OptoIni
+		elseif(optoonoff == 0)
+			Onset = i
 		endif
 		
 		variable start = x2pnt(loco_bin, timex[Onset])	
@@ -167,3 +175,5 @@ variable locothreshold= 3 // in cm/s
 		endif
 	endfor
 end
+
+

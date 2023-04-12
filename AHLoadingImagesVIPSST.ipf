@@ -14,7 +14,7 @@ Function AnalysisVIPFlip()
 	//Load experiments preprocessed with Suite2P
 	//LoadingSuite2P()
 	
-	variable optoonoff = 1			//1 if there is Opto condition, 0 if there isn't
+	variable optoonoff = 0			//1 if there is Opto condition, 0 if there isn't
 	variable CorrectBaseline = 0
 	variable prepostStim = 10
 	variable stimTime = 10
@@ -45,7 +45,7 @@ Function AnalysisVIPFlip()
 		
 		wave All
 //Sort Loco and no Loco trials
-		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
+		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori, optoonoff)
 		String QAL0O0 = "QA_Nor_L0O0_" + num2str(i)
 		String QAL0O1 = "QA_Nor_L0O1_" + num2str(i)
 		String QAL1O0 = "QA_Nor_L1O0_" + num2str(i)
