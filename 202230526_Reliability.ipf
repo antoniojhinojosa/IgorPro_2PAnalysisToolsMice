@@ -11,10 +11,9 @@
 //Done in Opto and No Opto, and for Loco and No Loco waves.
 //Output= two waves (Loco and No Loco) with all the variables: ROIData.
 
-function CalculateAIReliability (wave QA, wave timewave)
+function CalculateAIReliability (wave QA, wave timex0)
 	
-	times(timewave)
-	wave timex0
+	
 	Rename timex0, timexAvg
 	wave timexAvg
 	variable timexlen = dimsize(timexAvg,0)
