@@ -87,7 +87,7 @@ Function AnalysisSSTChr()
 		
 		wave All
 //Sort Loco and no Loco trials
-		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
+		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori, optoonoff)
 		String QAL0O0 = "QA_Nor_L0O0_" + num2str(i)
 		String QAL0O1 = "QA_Nor_L0O1_" + num2str(i)
 		String QAL1O0 = "QA_Nor_L1O0_" + num2str(i)
