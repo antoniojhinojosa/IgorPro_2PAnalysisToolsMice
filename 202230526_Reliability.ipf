@@ -2,22 +2,22 @@
 #pragma rtGlobals=3		// Use modern global access method and strict wave access.
 
 
-//This function calculates initial amplitude, final amplitude (Average and Maximum) and AI.
-//Input: Loco and No Loco QA trial averages and timewave of one trial.
+//This function calculates initial amplitude, final amplitude (Average and Maximum) and AI in separate trials.
+//Input: QA wave and timex.
 //Initial amplitude measured during 2 seconds starting 0.5 seconds after onset of stimulus.
 //Final amplitude measured during 2 seconds starting 2 seconds before offset of stimulus.
 //AI=(Initial Amp- Final Amp)/(Initial Amp + Final Amp)
 //Filter -1>AI<1
-//Done in Opto and No Opto, and for Loco and No Loco waves.
-//Output= two waves (Loco and No Loco) with all the variables: ROIData.
+//Done in Opto and No Opto.
+//Output=  ROIData per trial and trial Avg and SD.
 
-function CalculateAIReliability (wave QA, wave timex0)
+function CalculateAIReliabilityOpto (wave QA, wave timex0)
 	
 	
 	Rename timex0, timexAvg
 	wave timexAvg
 	variable timexlen = dimsize(timexAvg,0)
-	variable delta =dimdelta(timewave,0)
+	variable delta =dimdelta(QA,0)
 	variable i,j
 	
 	//Trial variables
@@ -109,6 +109,101 @@ function CalculateAIReliability (wave QA, wave timex0)
 			
 	//Restrict to AI between 1 and -1
 				if(AIOpto > 1 || AIOpto < -1 || AINoOpto < -1 || AINoOpto > 1)
+					ROIData [j][*][i/NumTimexTrial] = NaN
+				endif
+			endfor
+			else
+				ROIData [j][*][i/NumTimexTrial] = NaN
+			endif
+			
+endfor
+
+	//Calculate Avg and SD of ROIData
+		duplicate/r=[][][0] ROIData, ROIData_TrialAvg
+		duplicate ROIData_TrialAvg, ROIData_TrialSD
+		
+		for(i=0;i<nROI;i+=1)
+			for(j=0;j<15;j+=1)
+				wavestats/q/rmd=[i][j][] ROIData
+				ROIData_TrialAvg[i][j] = V_avg
+				ROIData_TrialSD[i][j] = V_sdev
+			endfor
+		endfor
+		redimension/n=(-1,-1) ROIData_TrialSD,ROIData_TrialAvg
+
+killwaves/Z temp_stim, AVG_QA, timexAvg
+	
+end
+
+
+//This function calculates initial amplitude, final amplitude (Average and Maximum) and AI in separate trials.
+//Input: QA wave and timex.
+//Initial amplitude measured during 2 seconds starting 0.5 seconds after onset of stimulus.
+//Final amplitude measured during 2 seconds starting 2 seconds before offset of stimulus.
+//AI=(Initial Amp- Final Amp)/(Initial Amp + Final Amp)
+//Filter -1>AI<1
+//Output=  ROIData per trial and trial Avg and SD.
+
+function CalculateAIReliability (wave QA, wave timex0)
+	
+	
+	Rename timex0, timexAvg
+	wave timexAvg
+	variable timexlen = dimsize(timexAvg,0)
+	variable delta =dimdelta(QA,0)
+	variable i,j
+	
+	//Trial variables
+	variable Delay = 0.5, AmpWindow = 1
+	variable PrePostStimulus = 10
+	variable NumTimexTrial = 2
+	variable TrialNum = timexlen/NumTimexTrial
+	
+
+	variable nROI = dimsize(QA,1)
+	make/o/d/n=(nROI,6,TrialNum) ROIData
+
+	for (j=0; j<nROI; j+=1)
+	
+			duplicate/o/R=[][j] QA temp_stim
+			Variable temp_stimAvg = mean(temp_stim)
+			
+			if (numtype(temp_stimAvg)!=2)
+			
+			for(i=0;i<timexlen;i+=2)
+			//Calculate SD in initial ISI
+				wavestats/Q/R=(timexAvg[i]-(Prepoststimulus-1), timexAvg[i]) temp_stim
+				Variable SDBase = V_sdev
+
+			//Calculate Average responses
+				wavestats/Q/R=(timexAvg[i]+Delay, timexAvg[i]+Delay+AmpWindow) temp_stim
+				variable Avg_A = (V_avg)
+				variable Max_A = (V_max)
+				wavestats/Q/R=(timexAvg[i+1]-AmpWindow, timexAvg[i+1]) temp_stim
+				variable Avg_B = (V_avg)
+				variable Max_B = (V_max)
+				variable AI = ((Avg_A-Avg_B)/(Avg_A+Avg_B))
+				//Average response in 10s
+				wavestats/Q/R=(timexAvg[i]+Delay, timexAvg[i+1]) temp_stim
+				variable Avg10 = (V_avg)
+				
+
+				ROIData[j][0][i/NumTimexTrial] = Avg_A
+				ROIData[j][1][i/NumTimexTrial] = Max_A
+				ROIData[j][2][i/NumTimexTrial] = Avg_B
+				ROIData[j][3][i/NumTimexTrial] = Max_B
+				ROIData[j][4][i/NumTimexTrial] = Avg10
+				ROIData[j][5][i/NumTimexTrial] = AI
+				
+				SetDimLabel 1, 0, AvgIni, ROIData
+				SetDimLabel 1, 1, MaxIni, ROIData
+				SetDimLabel 1, 2, AvgFin, ROIData
+				SetDimLabel 1, 3, MaxFin, ROIData
+				SetDimLabel 1, 4, AvgAmp, ROIData
+				SetDimLabel 1, 5, AI, ROIData
+
+	//Restrict to AI between 1 and -1
+				if(AI > 1 || AI < -1)
 					ROIData [j][*][i/NumTimexTrial] = NaN
 				endif
 			endfor
