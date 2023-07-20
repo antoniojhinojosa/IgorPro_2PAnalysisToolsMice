@@ -10,11 +10,12 @@
 //Output: 	Trial averages (QA and timewave, Loco and No Loco), timex and timewave (Loco and No Loco)
 			//ROIData (Loco and No Loco)
 
-Function AnalysisVIPFlip()
+Function AnalysisHabituation()
 	//Load experiments preprocessed with Suite2P
 	//LoadingSuite2P()
 	
-	variable optoonoff = 0			//1 if there is Opto condition, 0 if there isn't
+	variable optoonoff = 0		//1 if there is Opto condition, 0 if there isn't
+	variable varISI = 1			//1 if there is variable ISI, 0 if is constant
 	variable CorrectBaseline = 0
 	variable prepostStim = 10
 	variable stimTime = 10
@@ -23,7 +24,7 @@ Function AnalysisVIPFlip()
 	String ListofFOV = WaveList("QA_Nor_ori*", ";","")
 	wave/t WaveFOV = ListToTextWave(ListofFOV, ";")
 	Variable NumFields = dimsize(WaveFov, 0)
-	string filename, pathstr, pathstr2, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr
+	string filename, pathstr, pathstr2, pathROIMask, DFF0Str1, DFF0Str2, LocoChStr, LocoStr, timewaveStr, timexStr
 
 	
 	for (j=0;j<NumFields;j+=1)
@@ -31,8 +32,15 @@ Function AnalysisVIPFlip()
 		i = str2num(FOVName[10,strlen(FOVName)])
 		DFF0Str2= "QA_Nor_ori" + num2str(i)
 		LocoStr= "Loco_ori" + num2str(i)
-		wave timewave_ori
-		wave timex_ori
+		if(varISI == 1)
+			timewaveStr= "timewave_ori" + num2str(i)
+			timexStr = "timex_ori" + num2str(i)
+			wave timewave_ori = $timewaveStr
+			wave timex_ori = $timexStr
+		elseif(varISI == 0)
+			wave timewave_ori
+			wave timex_ori
+		endif
 //Filter stimulus correlation
 		if(optoonoff == 1)
 			removeOpto2($DFF0Str2, timex_ori,timewave_ori)
@@ -90,7 +98,7 @@ Function AnalysisVIPFlip()
 	//Loco
 	variable nROI = dimsize($DFF0Str2,1)
 	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
-		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
+		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim, StimTime)
 	endif
 		String QA_Nor_FilLoco = "QA_Nor_FilLoco" + num2str(i)
 		String QA_Nor_AvgLoco = "QA_Norx2_AvgLoco" + num2str(i)
@@ -106,7 +114,7 @@ Function AnalysisVIPFlip()
 		
 	//No Loco
 	if (dimsize($timexL0O0,0) > 1 && dimsize($timexL0O1,0) > 1)
-		FilterResponsiveROIQASD(All, $timexL0O0, $timexL0O1, avg_time, prepostStim)
+		FilterResponsiveROIQASD(All, $timexL0O0, $timexL0O1, avg_time, prepostStim, StimTime)
 	endif
 		String QA_Nor_FilNoLoco = "QA_Nor_FilNoLoco" + num2str(i)
 		String QA_Nor_AvgNoLoco = "QA_Norx2_AvgNoLoco" + num2str(i)
