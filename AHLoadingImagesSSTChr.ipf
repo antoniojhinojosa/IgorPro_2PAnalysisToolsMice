@@ -111,7 +111,7 @@ Function AnalysisSSTChr()
 	//Increase
 	variable nROI = dimsize($DFF0Str2,1)
 	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
-		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
+		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim, stimTime)
 		wave AVGTrial_QA
 		SeparateTrialAvgOpto(AVGTrial_QA, All, $OptoTestString)
 		wave QA_OptoInc, QA_OptoDec, QA_OptoNS
