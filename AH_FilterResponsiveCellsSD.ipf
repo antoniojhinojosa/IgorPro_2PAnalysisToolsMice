@@ -11,140 +11,146 @@
 //A 0.5 s delay is added when considering the initial response. 
 
 
-function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim)
+function FilterResponsiveROIQASD(wave QA,wave timexO0, wave timexO1,wave avg_time,variable prepostStim, variable StimTime)
 
-variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
-variable Delay = 0.5
-Variable FilterOn = 0 	//0 to remove the SD filter temporarily
-
-variable i, j
-variable delta=DimDelta(QA, 0)
-variable halftime = round((2*prepostStim + 10)*1/delta)+1
-variable nStimO0 = dimsize(timexO0,0)
-variable nStimO1 = dimsize(timexO1,0)
-variable nROI = dimsize(QA,1)
-String wavename = NameofWave(QA)
-
-wave QAROI
-variable trialsize =dimsize(avg_time,0)
-
-if (nROI==0)
-	nROI=1
-endif
-
-times(avg_time)
-wave timex0
-
-variable startAvg = 0	
-variable stopAvg = halftime-1
-duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
-duplicate/o/free AVG_QAO0, AVG_QAO1
-variable condsize = dimsize(AVG_QAO1,0)
-
-wave AVGTrial_QA, AVGTrial_QA2
-make/o/n=(trialsize) AVGTrial_QA
-setscale/P x,0,delta, AVGTrial_QA
-Variable/g nullROI = 0
-for (j=0; j<nROI; j+=1)
-	duplicate/o/R=[][j] QA QAROI
-	AVG_QAO0=0
-	AVG_QAO1=0
-
-//Trial average in Opto and NoOpto and joining both in the average
-//NoOpto = O0
-	for (i=0; i<nStimO0; i+=NumTimexCond)
-		//Cut trials
-		variable start = x2pnt(QA, timexO0[i]-prepostStim)	
-		variable stop = x2pnt(QA, timexO0[i+(NumTimexCond-1)]+prepostStim) 
-		duplicate/o/R=[start, stop][] QAROI tempQA
-		setscale/P x,0,delta, tempQA
-		//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
-		variable tempQAlen = dimsize(tempQA,0)
-		if(tempQAlen < halftime)
-			insertpoints/V=(tempQA[tempQAlen-1]) tempQAlen, 1, tempQA
-		elseif(tempQAlen > halftime)
-			deletepoints tempQAlen-1, 1, tempQA
-		endif
-
-		AVG_QAO0 += tempQA[p]
-	endfor
-	AVG_QAO0 /=(nStimO0/2)
-	setscale/P x,0,delta, AVG_QAO0
+	variable NumTimexCond = 2, NoOptoIni = 0, OptoIni = 2
+	variable Delay = 0.5
+	Variable FilterOn = 0 	//0 to remove the SD filter temporarily
 	
-//Opto = O1
-	for (i=0; i<nStimO1; i+=NumTimexCond)
-		//Cut trials
-		start = x2pnt(QAROI, timexO1[i]-prepostStim)	
-		stop = x2pnt(QAROI, timexO1[i+(NumTimexCond-1)]+prepostStim) 
-		duplicate/o/R=[start, stop][] QAROI tempQA1
-		setscale/P x,0,delta, tempQA1
-		//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
-		variable tempQA1len = dimsize(tempQA1,0)
-		if(tempQA1len < halftime)
-			insertpoints/V=(tempQA1[tempQA1len-1]) tempQA1len, 1, tempQA1
-		elseif(tempQA1len > halftime)
-			deletepoints tempQA1len-1, 1, tempQA1
-		endif
-
-
-
-		AVG_QAO1 += tempQA1[p]
-	endfor
-	AVG_QAO1 /=(nStimO1/2)
-	setscale/P x,0,delta, AVG_QAO1
+	variable i, j
+	variable delta=DimDelta(QA, 0)
+	variable halftime = round((2*prepostStim + StimTime)*1/delta)+1
+	variable nStimO0 = dimsize(timexO0,0)
+	variable nStimO1 = dimsize(timexO1,0)
+	variable nROI = dimsize(QA,1)
+	String wavename = NameofWave(QA)
 	
-	if( NoOptoIni < OptoIni)
-		concatenate/o/np=0 {AVG_QAO0,AVG_QAO1}, AVG_QA
-	elseif (NoOptoIni > OptoIni)
-		concatenate/o/np=0 {AVG_QAO1, AVG_QAO0}, AVG_QA
+	wave QAROI
+	variable trialsize =dimsize(avg_time,0)
+	
+	if (nROI==0)
+		nROI=1
 	endif
 	
-//Measure STDev in No Opto bit
-	variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(prepostStim-4))
-	variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
-	variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
-	variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1])
-
-//Measure STDev in Opto bit
-	variable startOpto = x2pnt(AVG_QA, timex0[OptoIni]+Delay)
-	variable stopOpto = x2pnt(AVG_QA, timex0[OptoIni+1])
-
+	times(avg_time)
+	wave timex0
+	
+	variable startAvg = 0	
+	variable stopAvg = halftime-1
+	duplicate/o/free/r=[startAvg, stopAvg] avg_time AVG_QAO0
+	duplicate/o/free AVG_QAO0, AVG_QAO1
+	variable condsize = dimsize(AVG_QAO1,0)
+	
+	wave AVGTrial_QA, AVGTrial_QA2
+	make/o/n=(trialsize) AVGTrial_QA
+	setscale/P x,0,delta, AVGTrial_QA
+	Variable/g nullROI = 0
+	for (j=0; j<nROI; j+=1)
+		duplicate/o/R=[][j] QA QAROI
+		AVG_QAO0=0
+		AVG_QAO1=0
+	
+	//Trial average in Opto and NoOpto and joining both in the average
+	//NoOpto = O0
+		for (i=0; i<nStimO0; i+=NumTimexCond)
+			//Cut trials
+			variable start = x2pnt(QA, timexO0[i]-prepostStim)	
+			variable stop = x2pnt(QA, timexO0[i+(NumTimexCond-1)]+prepostStim) 
+			duplicate/o/R=[start, stop][] QAROI tempQA
+			setscale/P x,0,delta, tempQA
+			//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
+			variable tempQAlen = dimsize(tempQA,0)
+			if(tempQAlen < halftime)
+				insertpoints/V=(tempQA[tempQAlen-1]) tempQAlen, 1, tempQA
+			elseif(tempQAlen > halftime)
+				deletepoints tempQAlen-1, 1, tempQA
+			endif
+	
+			AVG_QAO0 += tempQA[p]
+		endfor
+		AVG_QAO0 /=(nStimO0/2)
+		setscale/P x,0,delta, AVG_QAO0
+		
+	//Opto = O1
+		for (i=0; i<nStimO1; i+=NumTimexCond)
+			//Cut trials
+			start = x2pnt(QAROI, timexO1[i]-prepostStim)	
+			stop = x2pnt(QAROI, timexO1[i+(NumTimexCond-1)]+prepostStim) 
+			duplicate/o/R=[start, stop][] QAROI tempQA1
+			setscale/P x,0,delta, tempQA1
+			//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
+			variable tempQA1len = dimsize(tempQA1,0)
+			if(tempQA1len < halftime)
+				insertpoints/V=(tempQA1[tempQA1len-1]) tempQA1len, 1, tempQA1
+			elseif(tempQA1len > halftime)
+				deletepoints tempQA1len-1, 1, tempQA1
+			endif
 	
 	
-	wavestats/Q/r=[startbase, stopbase] AVG_QA
-	variable baseStDev= V_sdev
-	variable baseAvg = V_avg
-	Variable StDevFactor = 3
 	
-	wavestats/Q/r=[startStim, stopStim] AVG_QA
-	variable StimStDev= V_sdev
-	variable StimAvg = V_Avg
-	wavestats/Q/r=[startOpto, stopOpto] AVG_QA
-	variable OptoStDev= V_sdev
-	variable OptoAvg = V_avg
+			AVG_QAO1 += tempQA1[p]
+		endfor
+		AVG_QAO1 /=(nStimO1/2)
+		setscale/P x,0,delta, AVG_QAO1
+		
+	//Concatenate Opto with NoOpto
+		if( NoOptoIni < OptoIni)
+			concatenate/o/np=0 {AVG_QAO0,AVG_QAO1}, AVG_QA
+		elseif (NoOptoIni > OptoIni)
+			concatenate/o/np=0 {AVG_QAO1, AVG_QAO0}, AVG_QA
+		endif
+		
+	//Measure STDev in No Opto bit
+		if(prepostStim > 9)
+			variable startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(prepostStim-4))
+		elseif (prepostStim < 9)
+			startbase = x2pnt(AVG_QA, timex0[NoOptoIni]-(prepostStim))
+		endif
+		
+		variable stopbase = x2pnt(AVG_QA, timex0[NoOptoIni])
+		variable startStim = x2pnt(AVG_QA, timex0[NoOptoIni]+Delay)
+		variable stopStim = x2pnt(AVG_QA, timex0[NoOptoIni+1])
 	
-//Correct baseline
-
-	AVG_QA += -baseAvg
-
-
-//Concatenate all ROIs
-	Concatenate/o/np=1 {AVGTrial_QA, AVG_QA} , AVGTrial_QA2
-	variable ROIgrowsize = dimsize(AVGTrial_QA2,1)
-	make/o/n=(trialsize,ROIgrowsize) AVGTrial_QA
-	AVGTrial_QA = AVGTrial_QA2
+	//Measure STDev in Opto bit
+		variable startOpto = x2pnt(AVG_QA, timex0[OptoIni]+Delay)
+		variable stopOpto = x2pnt(AVG_QA, timex0[OptoIni+1])
 	
-	//Eliminate no responsive cells.
-	if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1) //&& OptoAvg <= baseStDev*StDevFactor+baseAvg
-		AVGTrial_QA[][j+1]= nan
-		nullROI+=1
-	endif
-endfor
-
-DeletePoints/M=1 0,1, AVGTrial_QA
-setscale/P x,0,delta, AVGTrial_QA
-
-Killwaves AVGTrial_QA2, AVG_QA, QAROI, timex0, tempQA1
+		
+		
+		wavestats/Q/r=[startbase, stopbase] AVG_QA
+		variable baseStDev= V_sdev
+		variable baseAvg = V_avg
+		Variable StDevFactor = 3
+		
+		wavestats/Q/r=[startStim, stopStim] AVG_QA
+		variable StimStDev= V_sdev
+		variable StimAvg = V_Avg
+		wavestats/Q/r=[startOpto, stopOpto] AVG_QA
+		variable OptoStDev= V_sdev
+		variable OptoAvg = V_avg
+		
+	//Correct baseline
+	
+		AVG_QA += -baseAvg
+	
+	
+	//Concatenate all ROIs
+		Concatenate/o/np=1 {AVGTrial_QA, AVG_QA} , AVGTrial_QA2
+		variable ROIgrowsize = dimsize(AVGTrial_QA2,1)
+		make/o/n=(trialsize,ROIgrowsize) AVGTrial_QA
+		AVGTrial_QA = AVGTrial_QA2
+		
+		//Eliminate no responsive cells.
+		if (StimAvg <= baseStDev*StDevFactor+baseAvg && FilterOn == 1) //&& OptoAvg <= baseStDev*StDevFactor+baseAvg
+			AVGTrial_QA[][j+1]= nan
+			nullROI+=1
+		endif
+	endfor
+	
+	DeletePoints/M=1 0,1, AVGTrial_QA
+	setscale/P x,0,delta, AVGTrial_QA
+	
+	Killwaves AVGTrial_QA2, AVG_QA, QAROI, timex0, tempQA1
 
 END
 
@@ -371,15 +377,15 @@ ENDFOR
 
 // Devide the ROIs in significantly positively or negatively correlated with locomotion, or not significant
 FOR (i=0;i<LenROIs;i+=1)
-	if ((List_Corr_LOCO_Pvalues[i] > sigpvalue) && (List_Corr_LOCO_Pvalues[i] < (1-sigpvalue)))
+	if ((List_Corr_LOCO_Pvalues[i] > sigpvalue))
 			InsertPoints/M=0 (dimsize(ROI_list_Corr_NS,0)),1, ROI_list_Corr_NS
 			ROI_list_Corr_NS[dimsize(ROI_list_Corr_NS,0)-1]=i
 			ROI_list[1][i] = 1
-	elseif ((List_Corr_LOCO_Pvalues[i] < sigpvalue) && List_Corr_LOCO_CCvalues[i]>=0)
+	elseif ((List_Corr_LOCO_Pvalues[i] <= sigpvalue) && List_Corr_LOCO_CCvalues[i]>=0)
 			InsertPoints/M=0 (dimsize(ROI_list_Corr_pos,0)),1, ROI_list_Corr_pos
 			ROI_list_Corr_pos[dimsize(ROI_list_Corr_pos,0)-1]=i
 			ROI_list[0][i] = 1
-	elseif ( (List_Corr_LOCO_Pvalues[i]< sigpvalue) && List_Corr_LOCO_CCvalues[i]<0)
+	elseif ( (List_Corr_LOCO_Pvalues[i]<= sigpvalue) && List_Corr_LOCO_CCvalues[i]<0)
 			InsertPoints/M=0 (dimsize(ROI_list_Corr_neg,0)),1, ROI_list_Corr_neg
 			ROI_list_Corr_neg[dimsize(ROI_list_Corr_neg,0)-1]=i
 			ROI_list[2][i] = 1
@@ -430,4 +436,33 @@ Function RecalculateBaseline(wave QA_Avg, wave avg_time)
 	
 	killwaves thisROI
 	
+END
+
+
+
+Function CalculateTimewaveTrial(wave timex_ori, wave timewave_ori, wave DFF0Str2, variable prepostStim, variable StimTime)
+	
+	
+	//Calculate Avg_time
+		duplicate/o/R=[x2pnt(DFF0Str2,timex_ori[0]-prepostStim),x2pnt(DFF0Str2,timex_ori[1]+prepostStim)][] timewave_ori avg_time1
+		duplicate/o/R=[x2pnt(DFF0Str2,timex_ori[2]-prepostStim),x2pnt(DFF0Str2,timex_ori[3]+prepostStim)][] timewave_ori avg_time2
+		variable delta = dimdelta(avg_time1,0)
+		//num. of frames for a stim and the pre and poststim. To solve the trial average problem.
+		variable halftime = round((2*prepostStim + stimTime)*1/delta)+1
+		variable avg_time1len = dimsize(avg_time1,0)
+		if(avg_time1len < halftime)
+			insertpoints/V=(avg_time1[avg_time1len-1]) avg_time1len, 1, avg_time1
+		elseif(avg_time1len > halftime)
+			deletepoints avg_time1len-1, 1, avg_time1
+		endif
+		variable avg_time2len = dimsize(avg_time2,0)
+		if(avg_time2len < halftime)
+			insertpoints/V=(avg_time2[avg_time2len-1]) avg_time2len, 1, avg_time2
+		elseif(avg_time2len > halftime)
+			deletepoints avg_time2len-1, 1, avg_time2
+		endif
+		concatenate/o/np=0 {avg_time1, avg_time2}, avg_time
+		setscale/P x,0,delta, avg_time
+		
+		killwaves avg_time1, avg_time2
 END

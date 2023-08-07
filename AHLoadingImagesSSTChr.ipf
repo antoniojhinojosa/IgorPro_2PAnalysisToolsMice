@@ -87,7 +87,7 @@ Function AnalysisSSTChr()
 		
 		wave All
 //Sort Loco and no Loco trials
-		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori)
+		SortLocoTrialsTreadmill(All,$LocoStr,timex_ori, optoonoff)
 		String QAL0O0 = "QA_Nor_L0O0_" + num2str(i)
 		String QAL0O1 = "QA_Nor_L0O1_" + num2str(i)
 		String QAL1O0 = "QA_Nor_L1O0_" + num2str(i)
@@ -111,7 +111,7 @@ Function AnalysisSSTChr()
 	//Increase
 	variable nROI = dimsize($DFF0Str2,1)
 	if (dimsize($timexL1O0,0) > 1 && dimsize($timexL1O1,0) > 1)
-		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim)
+		FilterResponsiveROIQASD(All, $timexL1O0, $timexL1O1, avg_time, prepostStim, stimTime)
 		wave AVGTrial_QA
 		SeparateTrialAvgOpto(AVGTrial_QA, All, $OptoTestString)
 		wave QA_OptoInc, QA_OptoDec, QA_OptoNS

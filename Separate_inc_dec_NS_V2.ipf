@@ -388,3 +388,24 @@ Function FilterAIValue(wave QA_Avg, wave ROIData)
 		endif
 	endfor
 END
+
+
+//This function filters Avg QA and ROIData according to AI >0<
+
+Function FilterAIValueDepSen(wave QA_Avg, wave ROIData)
+
+	variable nROI = dimsize(QA_Avg,1)
+	variable i
+	duplicate QA_Avg, QA_Avg_Dep
+	duplicate QA_Avg, QA_Avg_Sen
+	
+	for(i=0;i<nROI;i+=1)
+		variable AINoOpto = ROIData[i][%AI_NoOpto]
+		//Separate Depressors from sensitizers
+		if(AINoOpto < 0)
+			QA_Avg_Dep[][i] = NaN
+		elseif (AINoOpto > 0)
+			QA_Avg_Sen[][i] = NaN
+		endif
+	endfor
+END
