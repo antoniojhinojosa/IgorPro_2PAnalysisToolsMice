@@ -391,6 +391,7 @@ END
 
 
 //This function filters Avg QA and ROIData according to AI >0<
+//It also prepares the data to deconvolve for the model: avg, sem and separate opto noopto.
 
 Function FilterAIValueDepSen(wave QA_Avg, wave ROIData)
 
@@ -398,14 +399,52 @@ Function FilterAIValueDepSen(wave QA_Avg, wave ROIData)
 	variable i
 	duplicate QA_Avg, QA_Avg_Dep
 	duplicate QA_Avg, QA_Avg_Sen
+	duplicate QA_Avg, QA_Avg_NA
 	
 	for(i=0;i<nROI;i+=1)
 		variable AINoOpto = ROIData[i][%AI_NoOpto]
 		//Separate Depressors from sensitizers
-		if(AINoOpto < 0)
+		if(AINoOpto < -0.2)
 			QA_Avg_Dep[][i] = NaN
-		elseif (AINoOpto > 0)
+			QA_Avg_NA[][i] = NaN
+		elseif (AINoOpto > 0.2)
+			QA_Avg_Sen[][i] = NaN
+			QA_Avg_NA[][i] = NaN
+		else
+			QA_Avg_Dep[][i] = NaN
 			QA_Avg_Sen[][i] = NaN
 		endif
 	endfor
+	removenanscolumns(QA_Avg_Dep)
+	removenanscolumns(QA_Avg_NA)
+	removenanscolumns(QA_Avg_Sen)
+	
+	//Create Avg and SEM trace
+	variable delta = dimdelta(QA_Avg,0)
+	matrixop/o QA_Norx2_Dep_Avg = (averageCols(QA_Avg_Dep^t))^t
+	matrixop/o QA_Norx2_Dep_SEM = (sqrt(varCols(QA_Avg_Dep^t))/sqrt(numrows(QA_Avg_Dep^t)))^t
+	matrixop/o QA_Norx2_NA_Avg = (averageCols(QA_Avg_NA^t))^t
+	matrixop/o QA_Norx2_NA_SEM = (sqrt(varCols(QA_Avg_NA^t))/sqrt(numrows(QA_Avg_NA^t)))^t
+	matrixop/o QA_Norx2_Sen_Avg = (averageCols(QA_Avg_Sen^t))^t
+	matrixop/o QA_Norx2_Sen_SEM = (sqrt(varCols(QA_Avg_Sen^t))/sqrt(numrows(QA_Avg_Sen^t)))^t
+	setscale/P x,0,delta, QA_Norx2_Dep_Avg,QA_Norx2_Dep_SEM,QA_Norx2_NA_Avg,QA_Norx2_NA_SEM,QA_Norx2_Sen_Avg,QA_Norx2_Sen_SEM
+	
+	
+	//Cut opto and no opto
+	variable QASize = dimsize(QA_Avg,0)
+	
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Dep_Avg, QA_Norx2_Dep_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Dep_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Dep_SEM, QA_Norx2_Dep_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Dep_SEM
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_NA_Avg, QA_Norx2_NA_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_NA_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_NA_SEM, QA_Norx2_NA_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_NA_SEM
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Sen_Avg, QA_Norx2_Sen_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Sen_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Sen_SEM, QA_Norx2_Sen_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Sen_SEM
+	
+	setscale/P x,0,delta, QA_Norx2_Dep_Avg_Opto, QA_Norx2_Dep_SEM_Opto, QA_Norx2_NA_Avg_Opto, QA_Norx2_NA_SEM_Opto, QA_Norx2_Sen_Avg_Opto, QA_Norx2_Sen_SEM_Opto
 END
