@@ -1,5 +1,6 @@
 ﻿#pragma TextEncoding = "UTF-8"
 #pragma rtGlobals=3		// Use modern global access method and strict wave access.
+#include <Percentile and Box Plot>
 
 //This procedures calculates the trial averages and separate them according to their change with Opto.
 //The categories are NS, Increase and decrease.
@@ -447,4 +448,144 @@ Function FilterAIValueDepSen(wave QA_Avg, wave ROIData)
 	DeletePoints QASize/2,QASize/2, QA_Norx2_Sen_SEM
 	
 	setscale/P x,0,delta, QA_Norx2_Dep_Avg_Opto, QA_Norx2_Dep_SEM_Opto, QA_Norx2_NA_Avg_Opto, QA_Norx2_NA_SEM_Opto, QA_Norx2_Sen_Avg_Opto, QA_Norx2_Sen_SEM_Opto
+END
+
+//This function filters Avg QA and ROIData according to AI and divides them in 3 quantiles.
+//It also prepares the data to deconvolve for the model: avg, sem and separate opto noopto.
+
+Function FilterAIPerDepSen(wave QA_Avg, wave ROIData)
+
+	variable nROI = dimsize(QA_Avg,1)
+	variable i
+	variable AI_NoOpto, AI_NoOptoCol = 18
+	duplicate QA_Avg, QA_Avg_Dep
+	duplicate QA_Avg, QA_Avg_Sen
+	duplicate QA_Avg, QA_Avg_NA
+	duplicate/r=[][AI_NoOptoCol] ROIData, AI_NoOptoWave
+	fWavePercentile("AI_NoOptoWave", "33;67;100", "Per", 0, 0, 0)
+	wave Per_33, Per_67
+	variable Per_33v = Per_33[0]
+	variable Per_67v = Per_67[0]
+	
+	for(i=0;i<nROI;i+=1)
+		variable AINoOpto = ROIData[i][%AI_NoOpto]
+		//Separate Depressors from sensitizers
+		if(AINoOpto <= Per_33v)
+			QA_Avg_Dep[][i] = NaN
+			QA_Avg_NA[][i] = NaN
+		elseif (AINoOpto >= Per_67v)
+			QA_Avg_Sen[][i] = NaN
+			QA_Avg_NA[][i] = NaN
+		else
+			QA_Avg_Dep[][i] = NaN
+			QA_Avg_Sen[][i] = NaN
+		endif
+	endfor
+	removenanscolumns(QA_Avg_Dep)
+	removenanscolumns(QA_Avg_NA)
+	removenanscolumns(QA_Avg_Sen)
+	
+	//Create Avg and SEM trace
+	variable delta = dimdelta(QA_Avg,0)
+	matrixop/o QA_Norx2_Dep_Avg = (averageCols(QA_Avg_Dep^t))^t
+	matrixop/o QA_Norx2_Dep_SEM = (sqrt(varCols(QA_Avg_Dep^t))/sqrt(numrows(QA_Avg_Dep^t)))^t
+	matrixop/o QA_Norx2_NA_Avg = (averageCols(QA_Avg_NA^t))^t
+	matrixop/o QA_Norx2_NA_SEM = (sqrt(varCols(QA_Avg_NA^t))/sqrt(numrows(QA_Avg_NA^t)))^t
+	matrixop/o QA_Norx2_Sen_Avg = (averageCols(QA_Avg_Sen^t))^t
+	matrixop/o QA_Norx2_Sen_SEM = (sqrt(varCols(QA_Avg_Sen^t))/sqrt(numrows(QA_Avg_Sen^t)))^t
+	setscale/P x,0,delta, QA_Norx2_Dep_Avg,QA_Norx2_Dep_SEM,QA_Norx2_NA_Avg,QA_Norx2_NA_SEM,QA_Norx2_Sen_Avg,QA_Norx2_Sen_SEM
+	
+	
+	//Cut opto and no opto
+	variable QASize = dimsize(QA_Avg,0)
+	
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Dep_Avg, QA_Norx2_Dep_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Dep_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Dep_SEM, QA_Norx2_Dep_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Dep_SEM
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_NA_Avg, QA_Norx2_NA_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_NA_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_NA_SEM, QA_Norx2_NA_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_NA_SEM
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Sen_Avg, QA_Norx2_Sen_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Sen_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Sen_SEM, QA_Norx2_Sen_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Sen_SEM
+	
+	setscale/P x,0,delta, QA_Norx2_Dep_Avg_Opto, QA_Norx2_Dep_SEM_Opto, QA_Norx2_NA_Avg_Opto, QA_Norx2_NA_SEM_Opto, QA_Norx2_Sen_Avg_Opto, QA_Norx2_Sen_SEM_Opto
+	wave TempMatrix, TempSort, TmpPercentiles, PCNames, Per_N, Per_100
+	killwaves Per_33, Per_67, AI_NoOptoWave, TempMatrix, TempSort, TmpPercentiles, PCNames, Per_N, Per_100
+
+END
+
+
+Function FilterAIPerDepSen2(wave QA_Avg, wave ROIData)
+
+	variable nROI = dimsize(QA_Avg,1)
+	variable i
+	variable AI_NoOpto, AI_NoOptoCol = 18
+	variable QASize = dimsize(QA_Avg,0)
+	duplicate QA_Avg, QA_Avg_Dep
+	duplicate QA_Avg, QA_Avg_Sen
+	duplicate QA_Avg, QA_Avg_NA
+	QA_Avg_Dep[][] = NaN
+	QA_Avg_Sen[][] = NaN
+	QA_Avg_NA[][] = NaN
+	duplicate/r=[][AI_NoOptoCol] ROIData, AI_NoOptoWave
+	variable  QAthird = round(nROI/3) 
+	sort AI_NoOptoWave, AI_NoOptoWave
+	variable Per_33v = AI_NoOptoWave[QAthird-1]
+	variable Per_66v = AI_NoOptoWave[2*QAthird-1]
+	
+	for(i=0;i<nROI;i+=1)
+		variable AINoOpto = ROIData[i][%AI_NoOpto]
+		//Separate Depressors from sensitizers
+		if(AINoOpto <= Per_33v)
+		
+			QA_Avg_Sen[][i] = QA_Avg[p][i]
+			
+		endif
+		if (AINoOpto <= Per_66v && AINoOpto > Per_33v)
+		
+			QA_Avg_NA[][i] = QA_Avg[p][i]
+		endif
+			
+		if (AINoOpto > Per_66v)
+
+			QA_Avg_Dep[][i] = QA_Avg[p][i]
+			
+		endif
+	endfor
+	removenanscolumns(QA_Avg_Dep)
+	removenanscolumns(QA_Avg_NA)
+	removenanscolumns(QA_Avg_Sen)
+	
+	//Create Avg and SEM trace
+	variable delta = dimdelta(QA_Avg,0)
+	matrixop/o QA_Norx2_Dep_Avg = (averageCols(QA_Avg_Dep^t))^t
+	matrixop/o QA_Norx2_Dep_SEM = (sqrt(varCols(QA_Avg_Dep^t))/sqrt(numrows(QA_Avg_Dep^t)))^t
+	matrixop/o QA_Norx2_NA_Avg = (averageCols(QA_Avg_NA^t))^t
+	matrixop/o QA_Norx2_NA_SEM = (sqrt(varCols(QA_Avg_NA^t))/sqrt(numrows(QA_Avg_NA^t)))^t
+	matrixop/o QA_Norx2_Sen_Avg = (averageCols(QA_Avg_Sen^t))^t
+	matrixop/o QA_Norx2_Sen_SEM = (sqrt(varCols(QA_Avg_Sen^t))/sqrt(numrows(QA_Avg_Sen^t)))^t
+	setscale/P x,0,delta, QA_Norx2_Dep_Avg,QA_Norx2_Dep_SEM,QA_Norx2_NA_Avg,QA_Norx2_NA_SEM,QA_Norx2_Sen_Avg,QA_Norx2_Sen_SEM
+	
+	
+	//Cut opto and no opto
+	
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Dep_Avg, QA_Norx2_Dep_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Dep_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Dep_SEM, QA_Norx2_Dep_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Dep_SEM
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_NA_Avg, QA_Norx2_NA_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_NA_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_NA_SEM, QA_Norx2_NA_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_NA_SEM
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Sen_Avg, QA_Norx2_Sen_Avg_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Sen_Avg
+	duplicate/r=[QASize/2,QASize-1] QA_Norx2_Sen_SEM, QA_Norx2_Sen_SEM_Opto
+	DeletePoints QASize/2,QASize/2, QA_Norx2_Sen_SEM
+	
+	setscale/P x,0,delta, QA_Norx2_Dep_Avg_Opto, QA_Norx2_Dep_SEM_Opto, QA_Norx2_NA_Avg_Opto, QA_Norx2_NA_SEM_Opto, QA_Norx2_Sen_Avg_Opto, QA_Norx2_Sen_SEM_Opto
+
 END
