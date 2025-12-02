@@ -3,7 +3,7 @@
 This repository contains research code that I made and is used internally in my group.  
 It is not a polished or ready-to-use software package, but I am sharing it to provide  
 transparency about my modeling workflow and contributions.
-These are the main script:
+These are the main scripts:
 
 ### AHLoadingImagesVIPSST.ipf
 Contains the main pipeline to analyse two-photon images from scanimage.
