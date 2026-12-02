@@ -3,17 +3,17 @@
 
 function average(Ch3Loco)
 	wave Ch3Loco
-	wave avg
+	wave avge
 	variable i
 	variable size = DimSize(Ch3Loco,2)
-	make/o/n=(size) avg
+	make/o/n=(size) avge
 	for(I=0;i<size;i+=1)
 		duplicate/O/R=[0,*][0, *][i] Ch3Loco, frame_i
-		avg[i] = mean(frame_i)
+		avge[i] = mean(frame_i)
 	endfor
 	make/o/n=(size) empty
 	empty[][0]=nan
-	concatenate/o {empty,Avg}, Ch3Loco_Av
+	concatenate/o {empty,avge}, Ch3Loco_Av
 	Duplicate/o/R=[*][1] Ch3Loco_Av Ch3Loco_AvUni
 	Redimension/n=(-1) Ch3Loco_AvUni
 	
@@ -25,7 +25,7 @@ function average(Ch3Loco)
 	wavestats/q/m=1 Ch3Loco_AvUni
 	
 	
-	killwaves Avg
+	killwaves avge
 	Killwaves empty
 	Killwaves frame_i
 	killwaves w_OffLoco

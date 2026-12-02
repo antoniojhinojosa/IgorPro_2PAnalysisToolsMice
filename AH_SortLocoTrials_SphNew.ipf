@@ -12,7 +12,7 @@
 //Output: QA, timewave and timex of Loco and No Loco periods separated.
 
 
-function SortLocoTrialsTreadmill(wave QA,wave Loco,wave timex,wave timewave)
+function SortLocoTrialsTreadmill2(wave QA,wave Loco,wave timex,wave timewave)
 
 variable i
 variable delta=DimDelta(Loco, 0)
@@ -108,7 +108,7 @@ killwaves trialLocobin, loco_bin
 end
 
 
-function binarizeLoco(loco)
+function binarizeLoco2(loco)
 
 wave loco
 variable locothreshold=3
@@ -151,18 +151,24 @@ Function CorrectWrongTreadmill(wave loco)
 	Histogram/B=1 loco, loco_hist
 	Variable Baseline = 1300
 	wavestats/q loco_hist
-	variable BaselineDif = Baseline-900
+	
+	variable Mode = V_maxloc
+
+
+	MatrixOp/o locoCorr = abs(loco-Mode)/2 //Mode value normally. 1300 or 900 in case mouse is constantly running
+	
 	
 	//Correction 1: From Scanimage to wrong arduino values
 	
-	MatrixOp/free/o locoArd = 0.13949*(Loco-BaselineDif)
+//	MatrixOp/free/o locoArd = 0.13949*(Loco-BaselineDif)
 	
 	//Correction 2: "right" arduino values assuming there is only change in x displacement.
 	
-	MatrixOp/o locoCorr = abs((locoArd-127.5)*60/127.5)
+//	MatrixOp/o locoCorr = abs((locoArd-127.5)*60/127.5)
 	setscale/P x,0,delta, locoCorr
 	
 	
 	String loconame2 = "old_" + loconame
 	rename loco, $loconame2
+	rename locoCorr, $loconame
 end
